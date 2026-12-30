@@ -4,7 +4,7 @@ using System;
 
 namespace Queene.Core.MovesGenerating
 {
-    public class MovesList : IList<Move>
+    public sealed class MovesList
 	{
 		private Move[] _moves;
 		private int _count;

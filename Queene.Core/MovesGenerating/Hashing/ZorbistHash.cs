@@ -12,6 +12,7 @@ namespace Queene.Core.MovesGenerating.Hashing
         public ulong[] Player { get; private set; } = [];
         public ulong[] KingSideCastle { get; private set; } = [];
         public ulong[] QueenSideCastle { get; private set; } = [];
+        public ulong[] CastlingKeys { get; private set; } = []; //[castling rights mask]
 
         private readonly Random _rnd = new();
 
@@ -44,6 +45,18 @@ namespace Queene.Core.MovesGenerating.Hashing
             QueenSideCastle[0] = _rnd.NextULong();
             QueenSideCastle[1] = _rnd.NextULong();
 
+            CastlingKeys = new ulong[16];
+
+            for (int rights = 0; rights < CastlingKeys.Length; rights++)
+                for (int player = 0; player < 2; player++)
+                {
+                    if ((rights & BoardContext.KingSideRight(player)) != 0)
+                        CastlingKeys[rights] ^= KingSideCastle[player];
+
+                    if ((rights & BoardContext.QueenSideRight(player)) != 0)
+                        CastlingKeys[rights] ^= QueenSideCastle[player];
+                }
+
             EnPassante = new ulong[2][];
 
             for (PlayerEnum player = PlayerEnum.Black; player <= PlayerEnum.White; player++)
@@ -68,7 +81,7 @@ namespace Queene.Core.MovesGenerating.Hashing
             for (PlayerEnum player = PlayerEnum.Black; player <= PlayerEnum.White; player++)
             {
                 for (PieceTypeEnum piece = PieceTypeEnum.Knight; piece <= PieceTypeEnum.King; piece++)
-                    for (ulong mask = context.Pieces[(byte)player][(byte)piece]; mask != 0; mask &= mask - 1)
+                    for (ulong mask = context.Pieces[BoardContext.Index((int)player, (PieceTypeEnum)(byte)piece)]; mask != 0; mask &= mask - 1)
                         hash ^= Pieces[(byte)player][(byte)piece][BitOperations.TrailingZeroCount(mask)];
 
             }
@@ -94,23 +107,6 @@ namespace Queene.Core.MovesGenerating.Hashing
         /// <summary>
         /// Combined key of all castling rights which are still available
         /// </summary>
-        public ulong CastlingKey(BoardContext context)
-        {
-            ulong key = 0;
-
-            for (int player = 0; player < 2; player++)
-            {
-                if (!context.CanCastle[player])
-                    continue;
-
-                if (context.CanCastleKingSide[player])
-                    key ^= KingSideCastle[player];
-
-                if (context.CanCastleQueenSide[player])
-                    key ^= QueenSideCastle[player];
-            }
-
-            return key;
-        }
+        public ulong CastlingKey(BoardContext context) => CastlingKeys[context.CastlingRights];
     }
 }

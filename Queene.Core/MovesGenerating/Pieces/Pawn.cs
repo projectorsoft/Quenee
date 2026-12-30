@@ -8,7 +8,7 @@ using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
-    public class Pawn : PieceBase, IPiece
+    public sealed class Pawn : PieceBase
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.Pawn;
         public const int Value = 100;
@@ -19,7 +19,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         private const ulong FileH = 0x0101010101010101;
 
         public Pawn(BoardContext bitBoardContext,
-            IList<Move> movesList,
+            MovesList movesList,
             ZorbistHash zorbistHash)
             : base(bitBoardContext, movesList, zorbistHash)
         {
@@ -30,7 +30,7 @@ namespace Queene.Core.MovesGenerating.Pieces
             GenerateEnPassant();
 
             var player = _bitBoardContext.Player.Current;
-            var pawns = _bitBoardContext.Pieces[player][(byte)PieceTypeEnum.Pawn];
+            var pawns = _bitBoardContext.Pieces[BoardContext.Index(player, PieceTypeEnum.Pawn)];
 
             if (pawns == 0)
                 return;
@@ -50,18 +50,8 @@ namespace Queene.Core.MovesGenerating.Pieces
             for (; pinnedPawns != 0; pinnedPawns &= pinnedPawns - 1)
             {
                 var square = BitwiseHelper.FastBitScanForward(pinnedPawns);
-                GeneratePawnMoves(generationType, Powers.powersOfTwo[square], checkMask & linesThroughKing[square]);
+                GeneratePawnMoves(generationType, 1UL << square, checkMask & linesThroughKing[square]);
             }
-        }
-
-        public override void MakeMove(ref ExtendedMove move)
-        {
-            base.MakeMove(ref move);
-        }
-
-        public override void UnmakeMove(ref ExtendedMove move)
-        {
-            base.UnmakeMove(ref move);
         }
 
         /// <summary>
@@ -75,7 +65,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         {
             var isWhite = _bitBoardContext.Player.Current == Player.White;
             var empty = _bitBoardContext.EmptySquares;
-            var enemies = _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent][(byte)PieceTypeEnum.All] & targetMask;
+            var enemies = _bitBoardContext.Pieces[BoardContext.Index(_bitBoardContext.Player.Oponnent, PieceTypeEnum.All)] & targetMask;
 
             if (generationType == MoveGenerationTypeEnum.All)
             {
@@ -122,7 +112,7 @@ namespace Queene.Core.MovesGenerating.Pieces
                 var to = BitwiseHelper.FastBitScanForward(targets);
                 var from = (byte)(to - offset);
 
-                if ((PromotionRanks & Powers.powersOfTwo[to]) == 0)
+                if ((PromotionRanks & (1UL << to)) == 0)
                 {
                     movesList.Add(new Move(from, to, MoveTypeEnum.Move));
                     continue;
@@ -147,7 +137,7 @@ namespace Queene.Core.MovesGenerating.Pieces
 
             //our pawns attack the en passant square from the squares an enemy pawn standing there would attack
             var fromMask = isWhite ? MovesContainer.PawnBlackCaptures[enp] : MovesContainer.PawnWhiteCaptures[enp];
-            var capturers = fromMask & _bitBoardContext.Pieces[player][(byte)PieceTypeEnum.Pawn];
+            var capturers = fromMask & _bitBoardContext.Pieces[BoardContext.Index(player, PieceTypeEnum.Pawn)];
 
             if (capturers == 0)
                 return;
@@ -157,19 +147,19 @@ namespace Queene.Core.MovesGenerating.Pieces
 
             //when in check the move has to block it or capture the checking pawn
             if (attackers != 0
-                && (_bitBoardContext.CheckedSquares & Powers.powersOfTwo[enp]) == 0
-                && (attackers & Powers.powersOfTwo[capturedSquare]) == 0)
+                && (_bitBoardContext.CheckedSquares & (1UL << enp)) == 0
+                && (attackers & (1UL << capturedSquare)) == 0)
                 return;
 
             var kingSquare = _bitBoardContext.KingSquare(player);
             //occupancy after the capture, without the capturing pawn
-            var occupied = (_bitBoardContext.OccupiedSquares ^ Powers.powersOfTwo[capturedSquare]) | Powers.powersOfTwo[enp];
+            var occupied = (_bitBoardContext.OccupiedSquares ^ (1UL << capturedSquare)) | (1UL << enp);
 
             for (; capturers != 0; capturers &= capturers - 1)
             {
                 var from = BitwiseHelper.FastBitScanForward(capturers);
 
-                if (!IsKingAttackedBySlider(kingSquare, occupied ^ Powers.powersOfTwo[from]))
+                if (!IsKingAttackedBySlider(kingSquare, occupied ^ (1UL << from)))
                     _movesList.Add(new Move(from, enp, MoveTypeEnum.EnPassante));
             }
         }

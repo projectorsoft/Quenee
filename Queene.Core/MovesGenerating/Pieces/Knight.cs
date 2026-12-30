@@ -1,18 +1,17 @@
 ﻿using Queene.Core.Enums;
-using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
-    public class Knight : PieceBase, IPiece
+    public sealed class Knight : PieceBase
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.Knight;
         public const int Value = 300;
 
         public Knight(BoardContext bitBoardContext,
-            IList<Move> movesList,
+            MovesList movesList,
             ZorbistHash zorbistHash)
             : base(bitBoardContext, movesList, zorbistHash)
         {
@@ -23,7 +22,7 @@ namespace Queene.Core.MovesGenerating.Pieces
             var target = TargetMask(generationType);
 
             //pinned knight can never move
-            var knights = _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceType] & ~_bitBoardContext.PinnedSquares;
+            var knights = _bitBoardContext.Pieces[BoardContext.Index(_bitBoardContext.Player.Current, (PieceTypeEnum)(byte)PieceType)] & ~_bitBoardContext.PinnedSquares;
 
             for (; knights != 0; knights &= knights - 1)
             {

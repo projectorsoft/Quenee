@@ -1,17 +1,16 @@
 ﻿using Queene.Core.Enums;
-using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Engine.Magics;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
-    public class Bishop : Slider, IPiece
+    public sealed class Bishop : Slider
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.Bishop;
         public const int Value = 350;
 
         public Bishop(BoardContext bitBoardContext,
-            IList<Move> movesList,
+            MovesList movesList,
             ZorbistHash zorbistHash)
             : base(bitBoardContext, movesList, zorbistHash)
         {

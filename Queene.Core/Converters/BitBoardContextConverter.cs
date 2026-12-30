@@ -64,28 +64,28 @@ namespace Queene.Core.Converters
 
 		private void SetCastlingRightsForBlack(BoardState boardState)
         {
-			if (!_bitBoardContext.CanCastle[(byte)PlayerEnum.Black])
+			if (!_bitBoardContext.CanCastle((byte)PlayerEnum.Black))
 				boardState.BlackCastlingRights = CastleTypeEnum.None;
 			else
 			{
-				if (_bitBoardContext.CanCastleKingSide[(byte)PlayerEnum.Black])
+				if (_bitBoardContext.CanCastleKingSide((byte)PlayerEnum.Black))
 					boardState.BlackCastlingRights |= CastleTypeEnum.CastleKingSide;
 
-				if (_bitBoardContext.CanCastleQueenSide[(byte)PlayerEnum.Black])
+				if (_bitBoardContext.CanCastleQueenSide((byte)PlayerEnum.Black))
 					boardState.BlackCastlingRights |= CastleTypeEnum.CastleQueenSide;
 			}
 		}
 
 		private void SetCastlingRightsForWhite(BoardState boardState)
 		{
-			if (!_bitBoardContext.CanCastle[(byte)PlayerEnum.White])
+			if (!_bitBoardContext.CanCastle((byte)PlayerEnum.White))
 				boardState.WhiteCastlingRights = CastleTypeEnum.None;
 			else
 			{
-				if (_bitBoardContext.CanCastleKingSide[(byte)PlayerEnum.White])
+				if (_bitBoardContext.CanCastleKingSide((byte)PlayerEnum.White))
 					boardState.WhiteCastlingRights |= CastleTypeEnum.CastleKingSide;
 
-				if (_bitBoardContext.CanCastleQueenSide[(byte)PlayerEnum.White])
+				if (_bitBoardContext.CanCastleQueenSide((byte)PlayerEnum.White))
 					boardState.WhiteCastlingRights |= CastleTypeEnum.CastleQueenSide;
 			}
 		}

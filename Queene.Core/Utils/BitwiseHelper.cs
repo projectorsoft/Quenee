@@ -107,7 +107,7 @@ namespace QueeneEngine.Helpers.Bitwise
 
 		public static ulong SetBitAtIndex(ulong mask, byte index)
 		{
-			return mask |= Powers.powersOfTwo[index];
+			return mask |= 1UL << index;
 		}
 
 		/// <summary>
@@ -123,7 +123,7 @@ namespace QueeneEngine.Helpers.Bitwise
 
 		public static ulong ClearBitAtIndex(ulong mask, byte index)
 		{
-			return mask &= ~Powers.powersOfTwo[index];
+			return mask &= ~(1UL << index);
 		}
 
 		/// <summary>
@@ -134,7 +134,7 @@ namespace QueeneEngine.Helpers.Bitwise
 		/// <returns></returns>
 		public static bool IsSet(ulong mask, int index)
 		{
-            //return (mask & Powers.powersOfTwo[index]) != 0;
+            //return (mask & (1UL << index)) != 0;
             return (((mask >> index) & 1UL) != 0);
         }
 
@@ -153,7 +153,7 @@ namespace QueeneEngine.Helpers.Bitwise
 				dst = _scanMethod (mask);
 				result[count++] = dst;
 
-				mask ^= Powers.powersOfTwo[dst];
+				mask ^= 1UL << dst;
 			}
 
 			return result;
@@ -173,7 +173,7 @@ namespace QueeneEngine.Helpers.Bitwise
 				dst = _scanMethod (mask);
 				count++;
 
-				mask ^= Powers.powersOfTwo[dst];
+				mask ^= 1UL << dst;
 			}
 
 			return count;
@@ -183,7 +183,7 @@ namespace QueeneEngine.Helpers.Bitwise
 		{
 			byte dst = _scanMethod(mask);
 
-			mask ^= Powers.powersOfTwo[dst];
+			mask ^= 1UL << dst;
 
 			return mask > 0;
 		}
@@ -193,7 +193,7 @@ namespace QueeneEngine.Helpers.Bitwise
 			ulong mask = 0;
 
 			foreach (var square in indexes)
-				mask |= Powers.powersOfTwo[square];
+				mask |= 1UL << square;
 
 			return mask;
 		}

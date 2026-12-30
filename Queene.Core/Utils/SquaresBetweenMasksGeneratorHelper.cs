@@ -92,8 +92,8 @@ namespace Queene.Core.Utils
 
 						if (i - j == 1 || j - i == 1)
 						{
-							tmp |= Powers.powersOfTwo[squaresInFile[i].Value];
-							tmp |= Powers.powersOfTwo[squaresInFile[j].Value];
+							tmp |= 1UL << squaresInFile[i].Value;
+							tmp |= 1UL << squaresInFile[j].Value;
 							MasksSquareBySquareRanksAndFiles[squaresInFile[i].Value][squaresInFile[j].Value] = tmp;
 							continue;
 						}
@@ -102,13 +102,13 @@ namespace Queene.Core.Utils
 						{
 							for (int k = i + 1; k < j; k++)
 								if (squaresInFile[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInFile[k].Value];
+									tmp |= 1UL << squaresInFile[k].Value;
 						}
 						else
 						{
 							for (int k = j + 1; k < i; k++)
 								if (squaresInFile[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInFile[k].Value];
+									tmp |= 1UL << squaresInFile[k].Value;
 						}
 
 						if (squaresInFile[i].HasValue && squaresInFile[j].HasValue)
@@ -141,8 +141,8 @@ namespace Queene.Core.Utils
 
 						if (i - j == 1 || j - i == 1)
 						{
-							tmp |= Powers.powersOfTwo[squaresInRank[i].Value];
-							tmp |= Powers.powersOfTwo[squaresInRank[j].Value];
+							tmp |= 1UL << squaresInRank[i].Value;
+							tmp |= 1UL << squaresInRank[j].Value;
 							MasksSquareBySquareRanksAndFiles[squaresInRank[i].Value][squaresInRank[j].Value] = tmp;
 							continue;
 						}
@@ -151,13 +151,13 @@ namespace Queene.Core.Utils
 						{
 							for (int k = i + 1; k < j; k++)
 								if (squaresInRank[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInRank[k].Value];
+									tmp |= 1UL << squaresInRank[k].Value;
 						}
 						else
 						{
 							for (int k = j + 1; k < i; k++)
 								if (squaresInRank[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInRank[k].Value];
+									tmp |= 1UL << squaresInRank[k].Value;
 						}
 
 						if (squaresInRank[i].HasValue && squaresInRank[j].HasValue)
@@ -189,8 +189,8 @@ namespace Queene.Core.Utils
 
 						if (i - j == 1 || j - i == 1)
 						{
-							tmp |= Powers.powersOfTwo[squaresInDiag[i].Value];
-							tmp |= Powers.powersOfTwo[squaresInDiag[j].Value];
+							tmp |= 1UL << squaresInDiag[i].Value;
+							tmp |= 1UL << squaresInDiag[j].Value;
 							MasksSquareBySquareDiagonals[squaresInDiag[i].Value][squaresInDiag[j].Value] = tmp;
 							continue;
 						}
@@ -200,13 +200,13 @@ namespace Queene.Core.Utils
 						{
 							for (int k = i + 1; k < j; k++)
 								if (squaresInDiag[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInDiag[k].Value];
+									tmp |= 1UL << squaresInDiag[k].Value;
 						}
 						else
 						{
 							for (int k = j + 1; k < i; k++)
 								if (squaresInDiag[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInDiag[k].Value];
+									tmp |= 1UL << squaresInDiag[k].Value;
 						}
 
 						if (squaresInDiag[i].HasValue && squaresInDiag[j].HasValue)
@@ -241,8 +241,8 @@ namespace Queene.Core.Utils
 
 						if (i - j == 1 || j - i == 1)
 						{
-							tmp |= Powers.powersOfTwo[squaresInDiag[i].Value];
-							tmp |= Powers.powersOfTwo[squaresInDiag[j].Value];
+							tmp |= 1UL << squaresInDiag[i].Value;
+							tmp |= 1UL << squaresInDiag[j].Value;
 							MasksSquareBySquareDiagonals[squaresInDiag[i].Value][squaresInDiag[j].Value] = tmp;
 							continue;
 						}
@@ -251,13 +251,13 @@ namespace Queene.Core.Utils
 						{
 							for (int k = i + 1; k < j; k++)
 								if (squaresInDiag[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInDiag[k].Value];
+									tmp |= 1UL << squaresInDiag[k].Value;
 						}
 						else
 						{
 							for (int k = j + 1; k < i; k++)
 								if (squaresInDiag[k].HasValue)
-									tmp |= Powers.powersOfTwo[squaresInDiag[k].Value];
+									tmp |= 1UL << squaresInDiag[k].Value;
 						}
 
 

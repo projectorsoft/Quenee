@@ -1,5 +1,4 @@
-﻿using Queene.Core.Consts;
-using Queene.Core.Enums;
+﻿using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
 using Queene.Core.Utils;
@@ -8,7 +7,7 @@ using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
-    public class King : PieceBase, IPiece
+    public sealed class King : PieceBase
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.King;
         public const int Value = 200;
@@ -30,10 +29,8 @@ namespace Queene.Core.MovesGenerating.Pieces
         private const ulong FileA = 0x8080808080808080;
         private const ulong FileH = 0x0101010101010101;
 
-        private readonly byte[] _movesCounter = new byte[2];
-
         public King(BoardContext bitBoardContext,
-            IList<Move> movesList,
+            MovesList movesList,
             ZorbistHash zorbistHash)
             : base(bitBoardContext, movesList, zorbistHash)
         {
@@ -43,7 +40,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         {
             var player = _bitBoardContext.Player.Current;
             var square = Square;
-            var targets = MovesContainer.KingMoves[square] & _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent][(byte)PieceTypeEnum.All];
+            var targets = MovesContainer.KingMoves[square] & _bitBoardContext.Pieces[BoardContext.Index(_bitBoardContext.Player.Oponnent, PieceTypeEnum.All)];
 
             //castling out of check is not allowed
             var canCastle = false;
@@ -55,7 +52,7 @@ namespace Queene.Core.MovesGenerating.Pieces
                 if (_bitBoardContext.Attackers != 0)
                     quietMoves &= ~_bitBoardContext.CheckedSquares;
                 else
-                    canCastle = _bitBoardContext.CanCastle[player];
+                    canCastle = _bitBoardContext.CanCastle(player);
 
                 targets |= quietMoves;
             }
@@ -71,95 +68,6 @@ namespace Queene.Core.MovesGenerating.Pieces
             AddKingMoves(targets & ~attacked, square);
         }
 
-        public override void MakeMove(ref ExtendedMove move)
-        {
-            if (move.MoveType == MoveTypeEnum.Castle)
-            {
-                MakeUnmakeCastleMove(ref move);
-
-                if (move.IsCastleKingSideMove)
-                    _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, false);
-                else if (move.IsCastleQueenSideMove)
-                    _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, false);
-
-                _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, false);
-            }
-            //first king move - castling is impossible
-            else if (_movesCounter[_bitBoardContext.Player.Current] == 0)
-            {
-                _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, false);
-            }
-
-            //standard not castling move breaks castling ability
-            if (_bitBoardContext.CanCastle[_bitBoardContext.Player.Current])
-            {
-                move.CastleBreak = true;
-                _bitBoardContext.CanCastle[_bitBoardContext.Player.Current] = false;
-            }
-
-            _movesCounter[_bitBoardContext.Player.Current]++;
-
-            base.MakeMove(ref move);
-        }
-
-        public override void UnmakeMove(ref ExtendedMove move)
-        {
-            _movesCounter[_bitBoardContext.Player.Current]--;
-
-            if (move.MoveType == MoveTypeEnum.Castle)
-            {
-                MakeUnmakeCastleMove(ref move);
-
-                if (move.IsCastleKingSideMove)
-                    _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, true);
-                else if (move.IsCastleQueenSideMove)
-                    _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, true);
-
-                _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, true);
-            }
-            //first king move - castling is again possible
-            else if (_movesCounter[_bitBoardContext.Player.Current] == 0) //TODO: case when position read from FEN and king is already somewhere on the board
-            {
-                _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, true);
-            }
-
-            if (move.CastleBreak)
-                _bitBoardContext.CanCastle[_bitBoardContext.Player.Current] = true;
-
-            base.UnmakeMove(ref move);
-        }
-
-        private void MakeUnmakeCastleMove(ref ExtendedMove move)
-        {
-            if (move.IsCastleKingSideMove)
-            {
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook] ^= Powers.powersOfTwo[Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook] ^= Powers.powersOfTwo[Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.All] ^= Powers.powersOfTwo[Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.All] ^= Powers.powersOfTwo[Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]];
-
-                _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]];
-
-                //one of these is empty, which is fine as only occupied squares are read
-                _bitBoardContext.Squares[Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
-                _bitBoardContext.Squares[Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
-            }
-            else if (move.IsCastleQueenSideMove)
-            {
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook] ^= Powers.powersOfTwo[Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook] ^= Powers.powersOfTwo[Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.All] ^= Powers.powersOfTwo[Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.All] ^= Powers.powersOfTwo[Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]];
-
-                _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]];
-
-                _bitBoardContext.Squares[Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
-                _bitBoardContext.Squares[Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
-            }
-        }
-
         /// <summary>
         /// Generates castling moves if available. Must not be called when the king is in check.
         /// </summary>
@@ -168,13 +76,13 @@ namespace Queene.Core.MovesGenerating.Pieces
         /// <param name="attacked">Squares attacked by enemy pawns, knights and king</param>
         private void GenerateCastlings(byte player, byte square, ulong attacked)
         {
-            if (_bitBoardContext.CanCastleKingSide[player] &&
+            if (_bitBoardContext.CanCastleKingSide(player) &&
                 Rook.IsRookOnKingSideInitialPosition(_bitBoardContext) &&
                 !AreCastlingSquaresOccupied(_castleKingSideSquaresLine[player]) &&
                 !AreCastlingSquaresUnderAttack(_castleKingSideKingPath[player], attacked))
                 AddMoves(_castleKingSideDestinationSquareMasks[player], square, MoveTypeEnum.Castle);
 
-            if (_bitBoardContext.CanCastleQueenSide[player] &&
+            if (_bitBoardContext.CanCastleQueenSide(player) &&
                 Rook.IsRookOnQueenSideInitialPosition(_bitBoardContext) &&
                 !AreCastlingSquaresOccupied(_castleQueenSideOccupancySquaresLine[player]) &&
                 !AreCastlingSquaresUnderAttack(_castleQueenSideKingPath[player], attacked))
@@ -187,7 +95,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         private void AddKingMoves(ulong targets, byte fromSquare)
         {
             //the king must not block the slider it is moving away from
-            var occupied = _bitBoardContext.OccupiedSquares ^ Powers.powersOfTwo[fromSquare];
+            var occupied = _bitBoardContext.OccupiedSquares ^ (1UL << fromSquare);
 
             for (; targets != 0; targets &= targets - 1)
             {
@@ -203,7 +111,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         /// </summary>
         private ulong NonSliderAttacks()
         {
-            var enemy = _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent];
+            var enemy = _bitBoardContext.PlayerPieces(_bitBoardContext.Player.Oponnent);
             var pawns = enemy[(byte)PieceTypeEnum.Pawn];
 
             //enemy pawns attack in the direction opposite to the current player

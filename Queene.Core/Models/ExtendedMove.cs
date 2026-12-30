@@ -11,35 +11,36 @@ namespace Queene.Core.Models
         public byte From { get; private set; }
         public byte To { get; private set; }
         public PieceTypeEnum PieceType { get; private set; }
-        public PieceTypeEnum? Captured { get; private set; }
-        public PieceTypeEnum? PromotedTo { get; private set; }
+        /// <summary>
+        /// Captured piece type, Empty when the move is not a capture
+        /// </summary>
+        public PieceTypeEnum Captured { get; private set; }
+
+        /// <summary>
+        /// Piece type after promotion, Empty when the move is not a promotion
+        /// </summary>
+        public PieceTypeEnum PromotedTo { get; private set; }
         public MoveTypeEnum MoveType { get; private set; }
         public int Value { get; set; }
 
-        public bool CastleBreak { get; set; }
+        /// <summary>
+        /// Board hash before the move, restored on unmake
+        /// </summary>
+        public ulong PreviousHash { get; private set; }
 
         /// <summary>
-        /// Set to true when rook breaks king side castle rule
+        /// Castling rights before the move, restored on unmake
         /// </summary>
-        public bool KingSideCastleBreak { get; set; }
-
-        /// <summary>
-        /// Set to true when rook breaks queen side castle rule
-        /// </summary>
-        public bool QueenSideCastleBreak { get; set; }
-
-        /// <summary>
-        /// Set to true when capturing opponent rook takes away his king side castle right
-        /// </summary>
-        public bool OpponentKingSideCastleBreak { get; set; }
-
-        /// <summary>
-        /// Set to true when capturing opponent rook takes away his queen side castle right
-        /// </summary>
-        public bool OpponentQueenSideCastleBreak { get; set; }
+        public byte PreviousCastlingRights { get; private set; }
 
         public byte? EnPassanteSquare { get; set; }
-        public byte? CaptureSquare { get; set; }
+
+        /// <summary>
+        /// Square of the captured piece, valid only for captures
+        /// </summary>
+        public byte CaptureSquare { get; set; }
+
+        public bool IsCapture => Captured != PieceTypeEnum.Empty;
 
         public bool IsCastleKingSideMove => MoveType == MoveTypeEnum.Castle && To < From;
         public bool IsCastleQueenSideMove => MoveType == MoveTypeEnum.Castle && To > From;
@@ -56,25 +57,19 @@ namespace Queene.Core.Models
             else
                 PromotedTo = PieceTypeEnum.Empty;
 
-            //KingSideCastleBreak = false;
-            //QueenSideCastleBreak = false;
             PieceType = context.GetPieceType(From, context.Player.Current);
 
-            if (MoveType == MoveTypeEnum.EnPassante)
-            {
-                CaptureSquare = context.Player.Current == Player.White ? BoardConsts.SQUARES_BACKWARD[To] : BoardConsts.SQUARES_FORWARD[To];
-                Captured = context.GetCapturedPieceType(CaptureSquare.Value, context.Player.Oponnent);
-            }
-            else
-                if (MoveType != MoveTypeEnum.Castle)
-                {
-                    Captured = context.GetCapturedPieceType(To, context.Player.Oponnent);
+            //differs from To only for en passant
+            CaptureSquare = MoveType != MoveTypeEnum.EnPassante
+                ? To
+                : context.Player.Current == Player.White ? BoardConsts.SQUARES_BACKWARD[To] : BoardConsts.SQUARES_FORWARD[To];
 
-                    if (Captured != null)
-                        CaptureSquare = To;
-                }
+            //the destination of a castling move is always empty
+            Captured = context.GetPieceType(CaptureSquare, context.Player.Oponnent);
 
             EnPassanteSquare = context.EnPassantSquare;
+            PreviousHash = context.Hash;
+            PreviousCastlingRights = context.CastlingRights;
         }
 
         public bool IsPawnDoubleMove()

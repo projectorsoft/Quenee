@@ -15,7 +15,7 @@ using System.Numerics;
 
 namespace Queene.Core.MovesGenerating
 {
-    public class BitBoard
+    public partial class BitBoard
 	{
 		private readonly BoardContext _context;
         private readonly ZorbistHash _zorbistHash;
@@ -75,9 +75,7 @@ namespace Queene.Core.MovesGenerating
 
 		private void SetupCastlingRights(BoardState state)
 		{
-			_context.CanCastle[Player.Black] = _context.CanCastle[Player.White] = false;
-			_context.CanCastleKingSide[Player.Black] = _context.CanCastleKingSide[Player.White] = false;
-			_context.CanCastleQueenSide[Player.Black] = _context.CanCastleQueenSide[Player.White] = false;
+			_context.CastlingRights = 0;
 
 			SetupCastlingRights(Player.Black, state.BlackCastlingRights);
 			SetupCastlingRights(Player.White, state.WhiteCastlingRights);
@@ -89,13 +87,13 @@ namespace Queene.Core.MovesGenerating
 			switch (castleType)
 			{
 				case CastleTypeEnum.CastleKingSide:
-					_context.CanCastle[player] = _context.CanCastleKingSide[player] = true;
+					_context.SetKingSideCastleAllowance(player, true);
 					break;
 				case CastleTypeEnum.CastleQueenSide:
-					_context.CanCastle[player] = _context.CanCastleQueenSide[player] = true;
+					_context.SetQueenSideCastleAllowance(player, true);
 					break;
 				case CastleTypeEnum.Both:
-					_context.CanCastle[player] = _context.CanCastleQueenSide[player] = _context.CanCastleKingSide[player] = true;
+					_context.SetAllCastlesAllowance(player, true);
 					break;
 			}
 		}
@@ -105,22 +103,22 @@ namespace Queene.Core.MovesGenerating
 			switch (piece)
 			{
 				case PieceTypeEnum.Pawn:
-					_context.Pieces[player][(byte)PieceTypeEnum.Pawn] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.Pawn)] = BitwiseHelper.SetMask(pieces);
 					break;
 				case PieceTypeEnum.Rook:
-					_context.Pieces[player][(byte)PieceTypeEnum.Rook] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.Rook)] = BitwiseHelper.SetMask(pieces);
 					break;
 				case PieceTypeEnum.Knight:
-					_context.Pieces[player][(byte)PieceTypeEnum.Knight] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.Knight)] = BitwiseHelper.SetMask(pieces);
 					break;
 				case PieceTypeEnum.Bishop:
-					_context.Pieces[player][(byte)PieceTypeEnum.Bishop] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.Bishop)] = BitwiseHelper.SetMask(pieces);
 					break;
 				case PieceTypeEnum.Queen:
-					_context.Pieces[player][(byte)PieceTypeEnum.Queen] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.Queen)] = BitwiseHelper.SetMask(pieces);
 					break;
 				case PieceTypeEnum.King:
-					_context.Pieces[player][(byte)PieceTypeEnum.King] = BitwiseHelper.SetMask(pieces);
+					_context.Pieces[BoardContext.Index(player, PieceTypeEnum.King)] = BitwiseHelper.SetMask(pieces);
 					break;
 			}
 		}
@@ -129,35 +127,33 @@ namespace Queene.Core.MovesGenerating
 		{
 			for (int i = (int)PlayerEnum.Black; i <= (int)PlayerEnum.White; i++)
 				for (int j = (int)PieceTypeEnum.Pawn; j <= (int)PieceTypeEnum.Empty; j++)
-					_context.Pieces[i][j] = 0;
+					_context.Pieces[BoardContext.Index(i, (PieceTypeEnum)j)] = 0;
 
 			_context.OccupiedSquares = 0;
-			_context.EmptySquares = 0;
 			_context.Attackers = 0;
 			_context.CheckedSquares = 0;
 		}
 
 		private void UpdateBoardState()
 		{
-			_context.OccupiedSquares = _context.Pieces[Player.White][(byte)PieceTypeEnum.All] | _context.Pieces[Player.Black][(byte)PieceTypeEnum.All];
-			_context.EmptySquares = ~_context.OccupiedSquares;
+			_context.OccupiedSquares = _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.All)] | _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.All)];
 		}
 
 		private void UpdateAllPiecesMasks()
 		{
-			_context.Pieces[Player.White][(byte)PieceTypeEnum.All] = _context.Pieces[Player.White][(byte)PieceTypeEnum.Bishop] 
-				| _context.Pieces[Player.White][(byte)PieceTypeEnum.King] 
-				| _context.Pieces[Player.White][(byte)PieceTypeEnum.Knight] 
-				| _context.Pieces[Player.White][(byte)PieceTypeEnum.Pawn] 
-				| _context.Pieces[Player.White][(byte)PieceTypeEnum.Queen] 
-				| _context.Pieces[Player.White][(byte)PieceTypeEnum.Rook];
+			_context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.All)] = _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Bishop)] 
+				| _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.King)] 
+				| _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Knight)] 
+				| _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Pawn)] 
+				| _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Queen)] 
+				| _context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Rook)];
 
-			_context.Pieces[Player.Black][(byte)PieceTypeEnum.All] = _context.Pieces[Player.Black][(byte)PieceTypeEnum.Bishop] 
-				| _context.Pieces[Player.Black][(byte)PieceTypeEnum.King] 
-				| _context.Pieces[Player.Black][(byte)PieceTypeEnum.Knight] 
-				| _context.Pieces[Player.Black][(byte)PieceTypeEnum.Pawn] 
-				| _context.Pieces[Player.Black][(byte)PieceTypeEnum.Queen] 
-				| _context.Pieces[Player.Black][(byte)PieceTypeEnum.Rook];
+			_context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.All)] = _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Bishop)] 
+				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.King)] 
+				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Knight)] 
+				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Pawn)] 
+				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Queen)] 
+				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Rook)];
 		}
 
 		public void SetupCheckingSquaresAndAttackers(Player player, byte kingSquare)
@@ -180,12 +176,12 @@ namespace Queene.Core.MovesGenerating
             ulong rookAttacks = Slider.GetAttacks(occupied, MovesContainer.RookMagics[square]) & _context.OpponentRooksAndQueens;
             ulong bishopAttacks = Slider.GetAttacks(occupied, MovesContainer.BishopMagics[square]) & _context.OpponentBishopsAndQueens;
 
-            ulong knightAttacks = MovesContainer.KnightMoves[square] & _context.Pieces[player.Oponnent][(byte)PieceTypeEnum.Knight];
-            ulong kingAttacks = MovesContainer.KingMoves[square] & _context.Pieces[player.Oponnent][(byte)PieceTypeEnum.King];
+            ulong knightAttacks = MovesContainer.KnightMoves[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Knight)];
+            ulong kingAttacks = MovesContainer.KingMoves[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.King)];
 
             ulong pawnAttacks = player.Current == Player.White
-                ? MovesContainer.PawnWhiteCaptures[square] & _context.Pieces[player.Oponnent][(byte)PieceTypeEnum.Pawn]
-                : MovesContainer.PawnBlackCaptures[square] & _context.Pieces[player.Oponnent][(byte)PieceTypeEnum.Pawn];
+                ? MovesContainer.PawnWhiteCaptures[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Pawn)]
+                : MovesContainer.PawnBlackCaptures[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Pawn)];
 
             attackers = rookAttacks | bishopAttacks | knightAttacks | kingAttacks | pawnAttacks;
 
@@ -199,7 +195,7 @@ namespace Queene.Core.MovesGenerating
                 {
                     var toSquare = BitwiseHelper.FastBitScanForward(attacksToSquare);
                     result |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[toSquare][square];
-                    attacksToSquare ^= Powers.powersOfTwo[toSquare];
+                    attacksToSquare ^= 1UL << toSquare;
                 }
             }
 
@@ -210,7 +206,7 @@ namespace Queene.Core.MovesGenerating
                 {
                     var toSquare = BitwiseHelper.FastBitScanForward(attacksToSquare);
                     result |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[toSquare][square];
-                    attacksToSquare ^= Powers.powersOfTwo[toSquare];
+                    attacksToSquare ^= 1UL << toSquare;
                 }
             }
 
@@ -224,7 +220,7 @@ namespace Queene.Core.MovesGenerating
         private ulong GetPinnedPieces(Player player, byte kingSquare, out ulong pinners)
         {
             var playerIdx = player.Current;
-            ulong playerAll = _context.Pieces[playerIdx][(byte)PieceTypeEnum.All];
+            ulong playerAll = _context.Pieces[BoardContext.Index(playerIdx, PieceTypeEnum.All)];
             ulong occupied = _context.OccupiedSquares;
 
             ulong rookPinners = Slider.GetXRayAttacks(occupied, playerAll, MovesContainer.RookMagics[kingSquare]) & _context.OpponentRooksAndQueens;
@@ -243,7 +239,7 @@ namespace Queene.Core.MovesGenerating
             {
                 var toSquare = BitwiseHelper.FastBitScanForward(p);
                 pinnedSquares |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[toSquare][kingSquare] & playerAll;
-                p ^= Powers.powersOfTwo[toSquare];
+                p ^= 1UL << toSquare;
             }
 
             p = bishopPinners;
@@ -251,7 +247,7 @@ namespace Queene.Core.MovesGenerating
             {
                 var toSquare = BitwiseHelper.FastBitScanForward(p);
                 pinnedSquares |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[toSquare][kingSquare] & playerAll;
-                p ^= Powers.powersOfTwo[toSquare];
+                p ^= 1UL << toSquare;
             }
 
             return pinnedSquares;

@@ -1,5 +1,4 @@
-﻿using Queene.Core.Consts;
-using Queene.Core.Converters;
+﻿using Queene.Core.Converters;
 using Queene.Core.Enums;
 using Queene.Core.Fen;
 using Queene.Core.Models;
@@ -13,9 +12,14 @@ namespace Queene.Core
 {
     public class Board
     {
-        private readonly IList<Move> _movesList = new MovesList();
+        private readonly MovesList _movesList = new();
         private readonly BitBoard _bitBoard;
-        private readonly IPiece[] _pieces;
+        private readonly Pawn _pawn;
+        private readonly Knight _knight;
+        private readonly Bishop _bishop;
+        private readonly Rook _rook;
+        private readonly Queen _queen;
+        private readonly King _king;
         private readonly ZorbistHash _zorbistHash;
 
         public BoardContext BoardContext => _bitBoard.Context;
@@ -26,13 +30,12 @@ namespace Queene.Core
             _zorbistHash = zorbistHash;
             _bitBoard = new BitBoard(bitBoardContextConverter, zorbistHash);
 
-            _pieces = new IPiece[6];
-            _pieces[(byte)PieceTypeEnum.Pawn] = new Pawn(_bitBoard.Context, _movesList, zorbistHash);
-            _pieces[(byte)PieceTypeEnum.King] = new King(_bitBoard.Context, _movesList, zorbistHash);
-            _pieces[(byte)PieceTypeEnum.Rook] = new Rook(_bitBoard.Context, _movesList, zorbistHash);
-            _pieces[(byte)PieceTypeEnum.Knight] = new Knight(_bitBoard.Context, _movesList, zorbistHash);
-            _pieces[(byte)PieceTypeEnum.Bishop] = new Bishop(_bitBoard.Context, _movesList, zorbistHash);
-            _pieces[(byte)PieceTypeEnum.Queen] = new Queen(_bitBoard.Context, _movesList, zorbistHash);
+            _pawn = new Pawn(_bitBoard.Context, _movesList, zorbistHash);
+            _king = new King(_bitBoard.Context, _movesList, zorbistHash);
+            _rook = new Rook(_bitBoard.Context, _movesList, zorbistHash);
+            _knight = new Knight(_bitBoard.Context, _movesList, zorbistHash);
+            _bishop = new Bishop(_bitBoard.Context, _movesList, zorbistHash);
+            _queen = new Queen(_bitBoard.Context, _movesList, zorbistHash);
         }
 
         public void NewGame(string fen)
@@ -72,24 +75,22 @@ namespace Queene.Core
             movesList.Clear();
             ctx.SetOpponnentSliders();
 
-            var king = (King)_pieces[(byte)PieceTypeEnum.King];
+            _bitBoard.SetupCheckingSquaresAndAttackers(ctx.Player, _king.Square);
 
-            _bitBoard.SetupCheckingSquaresAndAttackers(ctx.Player, king.Square);
-
-            king.GenerateMoves(generationType);
+            _king.GenerateMoves(generationType);
 
             var attackers = ctx.Attackers;
             bool doubleCheck = attackers != 0 && BitOperations.PopCount(attackers) > 1;
 
             if (!doubleCheck)
             {
-                _bitBoard.SetupPinnedPiecesAndPinners(ctx.Player, king.Square);
+                _bitBoard.SetupPinnedPiecesAndPinners(ctx.Player, _king.Square);
 
-                _pieces[(byte)PieceTypeEnum.Pawn].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Rook].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Knight].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Bishop].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Queen].GenerateMoves(generationType);
+                _pawn.GenerateMoves(generationType);
+                _rook.GenerateMoves(generationType);
+                _knight.GenerateMoves(generationType);
+                _bishop.GenerateMoves(generationType);
+                _queen.GenerateMoves(generationType);
             }
         }
 
@@ -99,14 +100,8 @@ namespace Queene.Core
 
             var oldPlayer = _bitBoard.Context.Player.Current;
             var oldEnPassant = _bitBoard.Context.EnPassantSquare;
-            var oldCastlingKey = _zorbistHash.CastlingKey(_bitBoard.Context);
 
-            _pieces[(byte)extMove.PieceType].MakeMove(ref extMove);
-
-            if (extMove.Captured == PieceTypeEnum.Rook)
-                RevokeCapturedRookCastleRight(ref extMove);
-
-            _bitBoard.Context.Hash ^= oldCastlingKey ^ _zorbistHash.CastlingKey(_bitBoard.Context);
+            _bitBoard.MakeMove(ref extMove);
 
             if (oldEnPassant.HasValue)
                 _bitBoard.Context.Hash ^= _zorbistHash.EnPassantKey(oldPlayer, oldEnPassant.Value);
@@ -124,48 +119,10 @@ namespace Queene.Core
 
         public void UnmakeMove(ExtendedMove extMove)
         {
-            var currentPlayer = _bitBoard.Context.Player.Current;
-
-            if (_bitBoard.Context.EnPassantSquare.HasValue)
-                _bitBoard.Context.Hash ^= _zorbistHash.EnPassantKey(currentPlayer, _bitBoard.Context.EnPassantSquare.Value);
-
-            _bitBoard.Context.Hash ^= _zorbistHash.Player[currentPlayer];
             _bitBoard.Context.Player.Change();
-            _bitBoard.Context.Hash ^= _zorbistHash.Player[_bitBoard.Context.Player.Current];
 
-            if (extMove.EnPassanteSquare.HasValue)
-                _bitBoard.Context.Hash ^= _zorbistHash.EnPassantKey(_bitBoard.Context.Player.Current, extMove.EnPassanteSquare.Value);
-
-            var oldCastlingKey = _zorbistHash.CastlingKey(_bitBoard.Context);
-
-            _pieces[(byte)extMove.PieceType].UnmakeMove(ref extMove);
-
-            if (extMove.OpponentKingSideCastleBreak)
-                _bitBoard.Context.SetKingSideCastleAllowance(_bitBoard.Context.Player.Oponnent, true);
-            else if (extMove.OpponentQueenSideCastleBreak)
-                _bitBoard.Context.SetQueenSideCastleAllowance(_bitBoard.Context.Player.Oponnent, true);
-
-            _bitBoard.Context.Hash ^= oldCastlingKey ^ _zorbistHash.CastlingKey(_bitBoard.Context);
-        }
-
-        /// <summary>
-        /// A rook captured on its initial square can't be used for castling, even if another rook gets there later
-        /// </summary>
-        private void RevokeCapturedRookCastleRight(ref ExtendedMove move)
-        {
-            var ctx = _bitBoard.Context;
-            var opponent = ctx.Player.Oponnent;
-
-            if (move.To == Rook.KingSideSourceSquare[opponent] && ctx.CanCastleKingSide[opponent])
-            {
-                move.OpponentKingSideCastleBreak = true;
-                ctx.SetKingSideCastleAllowance(opponent, false);
-            }
-            else if (move.To == Rook.QueenSideSourceSquare[opponent] && ctx.CanCastleQueenSide[opponent])
-            {
-                move.OpponentQueenSideCastleBreak = true;
-                ctx.SetQueenSideCastleAllowance(opponent, false);
-            }
+            //restores the hash and castling rights saved in the move
+            _bitBoard.UnmakeMove(ref extMove);
         }
 
         public string GetFen()

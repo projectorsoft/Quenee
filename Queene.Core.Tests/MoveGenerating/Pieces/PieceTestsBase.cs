@@ -2,6 +2,7 @@ using FluentAssertions;
 using Queene.Core.Consts;
 using Queene.Core.Enums;
 using Queene.Core.Models;
+using Queene.Core.MovesGenerating;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -57,6 +58,8 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
         private static void Compare(Board board, ReferencePosition position, char piece, int depth, string line)
         {
+            AssertOccupancy(board, line);
+
             var expected = position.LegalMoves().ToList();
 
             foreach (var generationType in new[] { MoveGenerationTypeEnum.All, MoveGenerationTypeEnum.OnlyCaptures })
@@ -90,7 +93,18 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
                 var extMove = board.MakeMove(moves[reference.Name]);
                 Compare(board, position.Apply(reference), piece, depth - 1, $"{line} {reference.Name}");
                 board.UnmakeMove(extMove);
+                AssertOccupancy(board, $"{line} {reference.Name}, unmade");
             }
+        }
+
+        //occupancy is updated incrementally, so it must stay equal to the pieces of both players
+        private static void AssertOccupancy(Board board, string line)
+        {
+            var context = board.BoardContext;
+            var pieces = context.Pieces[BoardContext.Index(0, PieceTypeEnum.All)] | context.Pieces[BoardContext.Index(1, PieceTypeEnum.All)];
+
+            if (context.OccupiedSquares != pieces)
+                Assert.Fail($"Occupied squares differ from the pieces after '{line}'");
         }
 
         private static string Name(Move move)

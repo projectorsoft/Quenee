@@ -31,7 +31,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             bishop.GenerateMoves(MoveGenerationTypeEnum.All);
 
             // Assert
-            var moves = _movesList.Get().Select(m => new ExtendedMove(m, _bitBoard.Context)).Where(m => !m.Captured.HasValue).Select(m => m.Move);
+            var moves = _movesList.Get().Select(m => new ExtendedMove(m, _bitBoard.Context)).Where(m => !m.IsCapture).Select(m => m.Move);
             moves.Should().BeEquivalentTo(expectedMoves);
         }
 
@@ -69,7 +69,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             bishop.GenerateMoves(MoveGenerationTypeEnum.All);
 
             // Assert
-            var moves = _movesList.Get().Select(m => new ExtendedMove(m, _bitBoard.Context)).Where(m => !m.Captured.HasValue).Select(m => m.Move);
+            var moves = _movesList.Get().Select(m => new ExtendedMove(m, _bitBoard.Context)).Where(m => !m.IsCapture).Select(m => m.Move);
             moves.Should().BeEquivalentTo(expectedMoves);
         }
 

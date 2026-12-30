@@ -106,7 +106,7 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance((byte)PlayerEnum.White, false);
+            bitBoardContext.SetAllCastlesAllowance((byte)PlayerEnum.White, false);
 
             // Act
             var boardState = _bitBoardContextConverter.Convert(bitBoardContext);
@@ -122,7 +122,6 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance((byte)PlayerEnum.White, true);
             bitBoardContext.SetKingSideCastleAllowance((byte)PlayerEnum.White, true);
 
             // Act
@@ -139,7 +138,6 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance((byte)PlayerEnum.White, true);
             bitBoardContext.SetQueenSideCastleAllowance((byte)PlayerEnum.White, true);
 
             // Act
@@ -172,7 +170,7 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance((byte) PlayerEnum.Black, false);
+            bitBoardContext.SetAllCastlesAllowance((byte) PlayerEnum.Black, false);
 
             // Act
             var boardState = _bitBoardContextConverter.Convert(bitBoardContext);
@@ -188,7 +186,6 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance((byte)PlayerEnum.Black, true);
             bitBoardContext.SetKingSideCastleAllowance((byte)PlayerEnum.Black, true);
 
             // Act
@@ -205,7 +202,6 @@ namespace Queene.Core.Tests.Converters
             var bitBoardContext = _fixture.Build<BoardContext>()
                 .Without(b => b.EnPassantSquare)
                 .Create();
-            bitBoardContext.SetCastleAllowance ((byte)PlayerEnum.Black, true);
             bitBoardContext.SetQueenSideCastleAllowance((byte)PlayerEnum.Black, true);
 
             // Act

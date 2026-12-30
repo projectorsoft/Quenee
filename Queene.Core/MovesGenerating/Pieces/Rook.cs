@@ -1,12 +1,11 @@
 ﻿using Queene.Core.Enums;
-using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
-    public class Rook : Slider, IPiece
+    public sealed class Rook : Slider
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.Rook;
         public const int Value = 500;
@@ -17,7 +16,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         public static readonly byte[] QueenSideDestinationSquare = [60, 4];
 
         public Rook(BoardContext bitBoardContext,
-            IList<Move> movesList,
+            MovesList movesList,
             ZorbistHash zorbistHash)
             : base(bitBoardContext, movesList, zorbistHash)
         {
@@ -28,47 +27,14 @@ namespace Queene.Core.MovesGenerating.Pieces
             GenerateSliderMoves(generationType, MovesContainer.RookMagics);
         }
 
-        public override void MakeMove(ref ExtendedMove move)
-        {
-            if (_bitBoardContext.CanCastle[_bitBoardContext.Player.Current])
-            {
-                if (_bitBoardContext.CanCastleKingSide[_bitBoardContext.Player.Current] && move.From == KingSideSourceSquare[_bitBoardContext.Player.Current])
-                {
-                    move.KingSideCastleBreak = true;
-                    _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, false);
-                }
-                else if (_bitBoardContext.CanCastleQueenSide[_bitBoardContext.Player.Current] && move.From == QueenSideSourceSquare[_bitBoardContext.Player.Current])
-                {
-                    move.QueenSideCastleBreak = true;
-                    _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, false);
-                }
-            }
-
-            base.MakeMove(ref move);
-        }
-
-        public override void UnmakeMove(ref ExtendedMove move)
-        {
-            if (move.KingSideCastleBreak)
-            {
-                _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, true);
-            }
-            else if (move.QueenSideCastleBreak)
-            {
-                _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, true);
-            }
-
-            base.UnmakeMove(ref move);
-        }
-
         public static bool IsRookOnKingSideInitialPosition(BoardContext bitBoardContext)
         {
-            return BitwiseHelper.IsSet(bitBoardContext.Pieces[bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook], KingSideSourceSquare[bitBoardContext.Player.Current]);
+            return BitwiseHelper.IsSet(bitBoardContext.Pieces[BoardContext.Index(bitBoardContext.Player.Current, PieceTypeEnum.Rook)], KingSideSourceSquare[bitBoardContext.Player.Current]);
         }
 
         public static bool IsRookOnQueenSideInitialPosition(BoardContext bitBoardContext)
         {
-            return BitwiseHelper.IsSet(bitBoardContext.Pieces[bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook], QueenSideSourceSquare[bitBoardContext.Player.Current]);
+            return BitwiseHelper.IsSet(bitBoardContext.Pieces[BoardContext.Index(bitBoardContext.Player.Current, PieceTypeEnum.Rook)], QueenSideSourceSquare[bitBoardContext.Player.Current]);
         }
     }
 }

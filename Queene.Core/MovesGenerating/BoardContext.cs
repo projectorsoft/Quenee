@@ -13,8 +13,15 @@ namespace Queene.Core.MovesGenerating
 {
     public class BoardContext
 	{
-		public ulong[][] Pieces { get; }
-		public ulong EmptySquares { get; set; }
+		//one bitboard per player and piece type, use Index
+		public ulong[] Pieces { get; }
+
+		public static int Index(int player, PieceTypeEnum pieceType) => player * 8 + (int)pieceType;
+
+		//all bitboards of one player, indexed by piece type
+		public System.Span<ulong> PlayerPieces(int player) => new(Pieces, player * 8, 8);
+
+		public ulong EmptySquares => ~OccupiedSquares;
 		public ulong OccupiedSquares { get; set; }
 		public byte? EnPassantSquare { get; set; }
 		public ulong Attackers { get; set; }
@@ -22,9 +29,23 @@ namespace Queene.Core.MovesGenerating
 		public ulong Pinners { get; set; }
 		public ulong PinnedSquares { get; set; }
 		public Player Player { get; }
-		public bool[] CanCastle { get; }
-		public bool[] CanCastleKingSide { get; }
-		public bool[] CanCastleQueenSide { get; }
+		/// <summary>
+		/// Castling rights of both players as a 4 bit mask, see KingSideRight and QueenSideRight
+		/// </summary>
+		public byte CastlingRights { get; internal set; }
+
+		public static int KingSideRight(int player) => 1 << (player * 2);
+
+		public static int QueenSideRight(int player) => 2 << (player * 2);
+
+		//rights which stay after a piece leaves or gets captured on the square
+		public static readonly byte[] CastlingRightsMasks = CreateCastlingRightsMasks();
+
+		public bool CanCastle(int player) => (CastlingRights & (KingSideRight(player) | QueenSideRight(player))) != 0;
+
+		public bool CanCastleKingSide(int player) => (CastlingRights & KingSideRight(player)) != 0;
+
+		public bool CanCastleQueenSide(int player) => (CastlingRights & QueenSideRight(player)) != 0;
 		
 		public byte FullMoveNumber { get; set; }
 		public byte HalfMoveNumber { get; set; }
@@ -45,17 +66,7 @@ namespace Queene.Core.MovesGenerating
 		{
 			_bitBoardContextConverter = bitBoardContextConverter;
 
-			Pieces = new ulong[2][];
-			Pieces[0] = new ulong[8];
-			Pieces[1] = new ulong[8];
-
-			CanCastle = new bool[2];
-			CanCastleKingSide = new bool[2];
-			CanCastleQueenSide = new bool[2];
-
-			CanCastle[0] = CanCastle[1] = false;
-			CanCastleKingSide[0] = CanCastleKingSide[1] = false;
-			CanCastleQueenSide[0] = CanCastleQueenSide[1] = false;
+			Pieces = new ulong[16];
 
 			Player = new Player(PlayerEnum.White);
 
@@ -65,7 +76,7 @@ namespace Queene.Core.MovesGenerating
 		public bool IsCheck => Attackers > 0;
 
 		public byte KingSquare(byte player) =>
-			BitwiseHelper.FastBitScanForward(Pieces[player][(byte)PieceTypeEnum.King]);
+			BitwiseHelper.FastBitScanForward(Pieces[Index(player, PieceTypeEnum.King)]);
 
 		/// <summary>
 		/// Rebuilds Squares from the bitboards
@@ -76,30 +87,35 @@ namespace Queene.Core.MovesGenerating
 
 			for (int player = 0; player < 2; player++)
 				for (PieceTypeEnum pieceType = PieceTypeEnum.Knight; pieceType <= PieceTypeEnum.King; pieceType++)
-					for (ulong mask = Pieces[player][(byte)pieceType]; mask != 0; mask &= mask - 1)
+					for (ulong mask = Pieces[Index(player, pieceType)]; mask != 0; mask &= mask - 1)
 						Squares[BitwiseHelper.FastBitScanForward(mask)] = pieceType;
 		}
 
-		public void SetAllCastlesAllowance(byte player, bool value)
-		{
-			CanCastle[player] = CanCastleKingSide[player] = CanCastleQueenSide[player] = value;
-		}
+		public void SetAllCastlesAllowance(byte player, bool value) =>
+			SetCastlingRight(KingSideRight(player) | QueenSideRight(player), value);
 
-		public void SetCastleAllowance(byte player, bool value)
-        {
-			CanCastle[player] = value;
-		}
+		public void SetKingSideCastleAllowance(byte player, bool value) =>
+			SetCastlingRight(KingSideRight(player), value);
 
-		//Only when rook moved
-		public void SetKingSideCastleAllowance(byte player, bool value)
-		{
-			CanCastleKingSide[player] = value;
-        }
+		public void SetQueenSideCastleAllowance(byte player, bool value) =>
+			SetCastlingRight(QueenSideRight(player), value);
 
-		//Only when rook moved
-		public void SetQueenSideCastleAllowance(byte player, bool value)
+		private void SetCastlingRight(int rights, bool value) =>
+			CastlingRights = (byte)(value ? CastlingRights | rights : CastlingRights & ~rights);
+
+		private static byte[] CreateCastlingRightsMasks()
 		{
-			CanCastleQueenSide[player] = value;
+			var masks = new byte[64];
+			Array.Fill(masks, (byte)0xF);
+
+			for (int player = 0; player < 2; player++)
+			{
+				masks[King.InitialSquare[player]] = (byte)(0xF & ~(KingSideRight(player) | QueenSideRight(player)));
+				masks[Rook.KingSideSourceSquare[player]] = (byte)(0xF & ~KingSideRight(player));
+				masks[Rook.QueenSideSourceSquare[player]] = (byte)(0xF & ~QueenSideRight(player));
+			}
+
+			return masks;
 		}
 
 		public void FixCastlingRights()
@@ -114,7 +130,7 @@ namespace Queene.Core.MovesGenerating
 				SetAllCastlesAllowance(player, false);
 			else
 			{
-				var rooks = BitwiseHelper.GetAllSetBitsInMask(Pieces[player][(byte)PieceTypeEnum.Rook], out var _);
+				var rooks = BitwiseHelper.GetAllSetBitsInMask(Pieces[Index(player, PieceTypeEnum.Rook)], out var _);
 				if (!rooks.Any(s => s == Rook.KingSideSourceSquare[player]))
 					SetKingSideCastleAllowance(player, false);
 
@@ -125,24 +141,16 @@ namespace Queene.Core.MovesGenerating
 
 		public PieceTypeEnum GetPieceType(int square, byte playerByte)
 		{
-			return BitwiseHelper.IsSet(Pieces[playerByte][(byte)PieceTypeEnum.All], square)
+			return BitwiseHelper.IsSet(Pieces[Index(playerByte, PieceTypeEnum.All)], square)
 				? Squares[square]
 				: PieceTypeEnum.Empty;
 		}
 
-        public PieceTypeEnum? GetCapturedPieceType(int square, byte playerByte)
-        {
-            if (BitwiseHelper.IsSet(Pieces[playerByte][(byte)PieceTypeEnum.All], square))
-                return GetPieceType(square, playerByte);
-
-            return null;
-        }
-
 		public void SetOpponnentSliders()
 		{
-			var queens = Pieces[Player.Oponnent][(byte)PieceTypeEnum.Queen];
-            OpponentRooksAndQueens = Pieces[Player.Oponnent][(byte)PieceTypeEnum.Rook] | queens;
-			OpponentBishopsAndQueens = Pieces[Player.Oponnent][(byte)PieceTypeEnum.Bishop] | queens;
+			var queens = Pieces[Index(Player.Oponnent, PieceTypeEnum.Queen)];
+            OpponentRooksAndQueens = Pieces[Index(Player.Oponnent, PieceTypeEnum.Rook)] | queens;
+			OpponentBishopsAndQueens = Pieces[Index(Player.Oponnent, PieceTypeEnum.Bishop)] | queens;
 		}
 
 		public string PrintPieces()
@@ -156,7 +164,7 @@ namespace Queene.Core.MovesGenerating
 				for (PieceTypeEnum pieceType = PieceTypeEnum.Knight; pieceType <= PieceTypeEnum.King; pieceType++)
 				{
 					var squares = new List<string>();
-					for (ulong mask = Pieces[(byte)player][(byte)pieceType]; mask != 0; mask &= mask - 1)
+					for (ulong mask = Pieces[Index((int)player, pieceType)]; mask != 0; mask &= mask - 1)
 						squares.Add(BoardConsts.SQUARES_NAMES[BitwiseHelper.FastBitScanForward(mask)]);
 
 					sb.AppendLine($"{pieceType}: [{string.Join(", ", squares)}]");

@@ -68,12 +68,12 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
 
             // Assert
             board.GenerateMoves().Should().NotContain(m => m.IsCastleMove());
-            board.BoardContext.CanCastleKingSide[Player.White].Should().BeFalse();
+            board.BoardContext.CanCastleKingSide(Player.White).Should().BeFalse();
 
             while (madeMoves.Count > 0)
                 board.UnmakeMove(madeMoves.Pop());
 
-            board.BoardContext.CanCastleKingSide[Player.White].Should().BeTrue();
+            board.BoardContext.CanCastleKingSide(Player.White).Should().BeTrue();
             board.BoardContext.Hash.Should().Be(hash);
         }
 
@@ -166,8 +166,8 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             var move = _movesList.Get().First(m => m.GetFromSquare() == square && m.GetToSquare() == toSquare);
             var extMove = new ExtendedMove(move, _bitBoard.Context);
 
-            piece.MakeMove(ref extMove);
-            piece.UnmakeMove(ref extMove);
+            _bitBoard.MakeMove(ref extMove);
+            _bitBoard.UnmakeMove(ref extMove);
 
             // Assert
             _bitBoard.Context.Hash.Should().Be(hash);
@@ -192,8 +192,8 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             var move = _movesList.Get().First(m => m.GetFromSquare() == square && m.GetToSquare() == toSquare);
             var extMove = new ExtendedMove(move, _bitBoard.Context);
 
-            piece.MakeMove(ref extMove);
-            piece.UnmakeMove(ref extMove);
+            _bitBoard.MakeMove(ref extMove);
+            _bitBoard.UnmakeMove(ref extMove);
 
             // Assert
             _bitBoard.Context.Hash.Should().Be(hash);
@@ -216,8 +216,8 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             var move = _movesList.Get().First(m => m.GetFromSquare() == square && m.GetToSquare() == toSquare);
             var extMove = new ExtendedMove(move, _bitBoard.Context);
 
-            piece.MakeMove(ref extMove);
-            piece.UnmakeMove(ref extMove);
+            _bitBoard.MakeMove(ref extMove);
+            _bitBoard.UnmakeMove(ref extMove);
 
             // Assert
             _bitBoard.Context.Hash.Should().Be(hash);
@@ -244,8 +244,8 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             var move = _movesList.Get().First(m => m.GetFromSquare() == square && m.GetToSquare() == toSquare);
             var extMove = new ExtendedMove(move, _bitBoard.Context);
 
-            piece.MakeMove(ref extMove);
-            piece.UnmakeMove(ref extMove);
+            _bitBoard.MakeMove(ref extMove);
+            _bitBoard.UnmakeMove(ref extMove);
 
             // Assert
             _bitBoard.Context.Hash.Should().Be(hash);

@@ -2,7 +2,6 @@
 using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
 using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
@@ -14,28 +13,36 @@ namespace Queene.Core.MovesGenerating.Pieces
         protected readonly BoardContext _bitBoardContext;
         protected readonly IList<Move> _movesList;
         protected readonly ZorbistHash _zorbistHash;
-        private readonly IPiecesListService _piecesListService;
-
-        protected ulong _moves;
-        protected ulong _captures;
-        protected byte _square;
 
         public PieceBase(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
         {
             _bitBoardContext = bitBoardContext;
             _movesList = movesList;
-            _piecesListService = piecesListService;
             _zorbistHash = zorbistHash;
-            InitPiecesList();
         }
 
-        public void InitPiecesList()
+        /// <summary>
+        /// Squares that resolve a check (blocking or capturing the attacker), all squares when not in check
+        /// </summary>
+        protected ulong CheckMask()
         {
-            _bitBoardContext.InitPiecesList(PlayerEnum.White, PieceType);
-            _bitBoardContext.InitPiecesList(PlayerEnum.Black, PieceType);
+            return _bitBoardContext.Attackers == 0
+                ? ulong.MaxValue
+                : _bitBoardContext.CheckedSquares | _bitBoardContext.Attackers;
+        }
+
+        /// <summary>
+        /// Squares any non king piece is allowed to move to
+        /// </summary>
+        protected ulong TargetMask(MoveGenerationTypeEnum generationType)
+        {
+            ulong target = generationType == MoveGenerationTypeEnum.All
+                ? ~_bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.All]
+                : _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent][(byte)PieceTypeEnum.All];
+
+            return target & CheckMask();
         }
 
         public virtual void MakeMove(ref ExtendedMove move)
@@ -58,11 +65,13 @@ namespace Queene.Core.MovesGenerating.Pieces
                 byte promoted = (byte)move.PromotedTo.Value;
                 piecesPlayer[promoted] |= toMask;
                 _bitBoardContext.Hash ^= zPieces[player][promoted][move.To];
+                _bitBoardContext.Squares[move.To] = move.PromotedTo.Value;
             }
             else
             {
                 piecesPlayer[pieceTypeByte] |= toMask;
                 _bitBoardContext.Hash ^= zPieces[player][pieceTypeByte][move.To];
+                _bitBoardContext.Squares[move.To] = PieceType;
             }
 
             if (move.IsPawnDoubleMove())
@@ -87,8 +96,6 @@ namespace Queene.Core.MovesGenerating.Pieces
 
             _bitBoardContext.OccupiedSquares = _bitBoardContext.Pieces[0][(byte)PieceTypeEnum.All] | _bitBoardContext.Pieces[1][(byte)PieceTypeEnum.All];
             _bitBoardContext.EmptySquares = ~_bitBoardContext.OccupiedSquares;
-
-            _piecesListService.MakeMove(move);
         }
 
         public virtual void UnmakeMove(ref ExtendedMove move)
@@ -107,6 +114,7 @@ namespace Queene.Core.MovesGenerating.Pieces
 
             piecesPlayer[pieceTypeByte] |= fromMask;
             _bitBoardContext.Hash ^= zPieces[player][pieceTypeByte][move.From];
+            _bitBoardContext.Squares[move.From] = PieceType;
 
             if (move.MoveType == MoveTypeEnum.Promotion)
             {
@@ -130,6 +138,7 @@ namespace Queene.Core.MovesGenerating.Pieces
                 piecesOpponent[(byte)PieceTypeEnum.All] |= capMask;
 
                 _bitBoardContext.Hash ^= zPieces[opponent][capType][capSquare];
+                _bitBoardContext.Squares[capSquare] = move.Captured.Value;
             }
 
             piecesPlayer[(byte)PieceTypeEnum.All] |= fromMask;
@@ -137,8 +146,6 @@ namespace Queene.Core.MovesGenerating.Pieces
 
             _bitBoardContext.OccupiedSquares = _bitBoardContext.Pieces[0][(byte)PieceTypeEnum.All] | _bitBoardContext.Pieces[1][(byte)PieceTypeEnum.All];
             _bitBoardContext.EmptySquares = ~_bitBoardContext.OccupiedSquares;
-
-            _piecesListService.UnmakeMove(move);
         }
 
         protected void AddMoves(ulong mask, byte fromSquare, MoveTypeEnum moveType, PieceTypeEnum promotionPieceType = PieceTypeEnum.Knight)

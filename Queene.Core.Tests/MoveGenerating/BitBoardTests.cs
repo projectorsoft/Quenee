@@ -2,7 +2,6 @@
 using Queene.Core.Fen;
 using Queene.Core.MovesGenerating;
 using Queene.Core.MovesGenerating.Pieces;
-using Queene.Core.MovesGenerating.PiecesList;
 using Queene.Core.Utils;
 using Xunit;
 
@@ -35,9 +34,8 @@ namespace Queene.Core.Tests.MoveGenerating
             var bitBoard = new BitBoard(_bitBoardContextConverter, _zorbistHash);
             bitBoard.SetupBoard(boardState);
 
-            var piecesListService = new PiecesListService(bitBoard.Context);
 
-            var king = new King(bitBoard.Context, _movesList, piecesListService, _zorbistHash);
+            var king = new King(bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);
@@ -59,9 +57,8 @@ namespace Queene.Core.Tests.MoveGenerating
             var bitBoard = new BitBoard(_bitBoardContextConverter, _zorbistHash);
             bitBoard.SetupBoard(boardState);
 
-            var piecesListService = new PiecesListService(bitBoard.Context);
 
-            var king = new King(bitBoard.Context, _movesList, piecesListService, _zorbistHash);
+            var king = new King(bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);

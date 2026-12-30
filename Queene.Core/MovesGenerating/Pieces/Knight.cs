@@ -1,9 +1,8 @@
-﻿using Queene.Core.Consts;
-using Queene.Core.Enums;
+﻿using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
 using QueeneEngine.Engine.Magics;
+using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
@@ -14,52 +13,24 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         public Knight(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, piecesListService, zorbistHash)
+            : base(bitBoardContext, movesList, zorbistHash)
         {
         }
 
         public void GenerateMoves(MoveGenerationTypeEnum generationType)
         {
-            var player = _bitBoardContext.Player.Current;
-            var opp = _bitBoardContext.Player.Oponnent;
-            var knightList = _bitBoardContext.PieceTypeList[player][(byte)PieceType];
-            var count = knightList.Count();
-            var occupied = _bitBoardContext.OccupiedSquares;
-            var empty = _bitBoardContext.EmptySquares;
-            var attackers = _bitBoardContext.Attackers;
-            var checkedSquares = _bitBoardContext.CheckedSquares;
-            var pinnedSquares = _bitBoardContext.PinnedSquares;
-            var oppAll = _bitBoardContext.Pieces[opp][(byte)PieceTypeEnum.All];
+            var target = TargetMask(generationType);
 
-            for (int i = 0; i < count; i++)
+            //pinned knight can never move
+            var knights = _bitBoardContext.Pieces[_bitBoardContext.Player.Current][(byte)PieceType] & ~_bitBoardContext.PinnedSquares;
+
+            for (; knights != 0; knights &= knights - 1)
             {
-                var square = knightList.GetAtIndex(i);
-
-                var attacks = MovesContainer.KnightMoves[square];
-
-                ulong movesLocal = 0;
-                if (generationType == MoveGenerationTypeEnum.All)
-                    movesLocal = attacks & empty;
-
-                ulong capturesLocal = attacks & oppAll;
-
-                if (attackers != 0)
-                {
-                    movesLocal &= checkedSquares;
-                    capturesLocal &= attackers;
-                }
-
-                if ((pinnedSquares & Powers.powersOfTwo[square]) != 0)
-                {
-                    movesLocal = 0;
-                    capturesLocal = 0;
-                }
-
-                var combined = movesLocal | capturesLocal;
-                if (combined != 0)
-                    AddMoves(combined, (byte)square, MoveTypeEnum.Move);
+                var square = BitwiseHelper.FastBitScanForward(knights);
+                var moves = MovesContainer.KnightMoves[square] & target;
+                if (moves != 0)
+                    AddMoves(moves, square, MoveTypeEnum.Move);
             }
         }
     }

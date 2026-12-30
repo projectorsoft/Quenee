@@ -9,6 +9,7 @@
         void SetAtIndex(int index, T value);
         T GetAtIndex(int index);
         T[] Get();
+        void CopyTo(System.Span<T> destination);
         void Clear();
     }
 }

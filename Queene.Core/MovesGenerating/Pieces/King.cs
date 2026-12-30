@@ -2,7 +2,7 @@
 using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
+using Queene.Core.Utils;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -13,7 +13,7 @@ namespace Queene.Core.MovesGenerating.Pieces
         public override PieceTypeEnum PieceType => PieceTypeEnum.King;
         public const int Value = 200;
 
-        public byte Square => _bitBoardContext.PieceTypeList[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.King].GetAtIndex(0);
+        public byte Square => _bitBoardContext.KingSquare(_bitBoardContext.Player.Current);
 
         public static readonly byte[] InitialSquare = [59, 3];
         //Contains valid square number for castling as a mask
@@ -23,37 +23,52 @@ namespace Queene.Core.MovesGenerating.Pieces
         private readonly ulong[] _castleKingSideSquaresLine = [0x600000000000000, 0x6];
         private readonly ulong[] _castleQueenSideOccupancySquaresLine = [0x7000000000000000, 0x70];
 
-        private readonly byte[][] _castleKingSideSquares = [[57, 58], [1, 2]];
-        private readonly byte[][] _castleQueenSideSquares = [[60, 61], [4, 5]];
+        //squares the king passes, none of them can be attacked
+        private readonly ulong[] _castleKingSideKingPath = [0x600000000000000, 0x6];
+        private readonly ulong[] _castleQueenSideKingPath = [0x3000000000000000, 0x30];
+
+        private const ulong FileA = 0x8080808080808080;
+        private const ulong FileH = 0x0101010101010101;
 
         private readonly byte[] _movesCounter = new byte[2];
 
         public King(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, piecesListService, zorbistHash)
+            : base(bitBoardContext, movesList, zorbistHash)
         {
         }
 
         public void GenerateMoves(MoveGenerationTypeEnum generationType)
         {
+            var player = _bitBoardContext.Player.Current;
             var square = Square;
-            _moves = 0;
+            var targets = MovesContainer.KingMoves[square] & _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent][(byte)PieceTypeEnum.All];
+
+            //castling out of check is not allowed
+            var canCastle = false;
 
             if (generationType == MoveGenerationTypeEnum.All)
             {
-                GenerateCastlings(_bitBoardContext.Player.Current, square);
+                var quietMoves = MovesContainer.KingMoves[square] & _bitBoardContext.EmptySquares;
 
-                _moves = MovesContainer.KingMoves[square] & _bitBoardContext.EmptySquares;
+                if (_bitBoardContext.Attackers != 0)
+                    quietMoves &= ~_bitBoardContext.CheckedSquares;
+                else
+                    canCastle = _bitBoardContext.CanCastle[player];
+
+                targets |= quietMoves;
             }
 
-            _captures = MovesContainer.KingMoves[square] & _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent][(byte)PieceTypeEnum.All];
+            if (targets == 0 && !canCastle)
+                return;
 
-            if (_bitBoardContext.Attackers != 0)
-                _moves &= ~_bitBoardContext.CheckedSquares;
+            var attacked = NonSliderAttacks();
 
-            AddMoves(_moves | _captures, square);
+            if (canCastle)
+                GenerateCastlings(player, square, attacked);
+
+            AddKingMoves(targets & ~attacked, square);
         }
 
         public override void MakeMove(ref ExtendedMove move)
@@ -73,8 +88,6 @@ namespace Queene.Core.MovesGenerating.Pieces
             else if (_movesCounter[_bitBoardContext.Player.Current] == 0)
             {
                 _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, false);
-                _bitBoardContext.Hash ^= _zorbistHash.KingSideCastle[_bitBoardContext.Player.Current];
-                _bitBoardContext.Hash ^= _zorbistHash.QueenSideCastle[_bitBoardContext.Player.Current];
             }
 
             //standard not castling move breaks castling ability
@@ -108,8 +121,6 @@ namespace Queene.Core.MovesGenerating.Pieces
             else if (_movesCounter[_bitBoardContext.Player.Current] == 0) //TODO: case when position read from FEN and king is already somewhere on the board
             {
                 _bitBoardContext.SetCastleAllowance(_bitBoardContext.Player.Current, true);
-                _bitBoardContext.Hash ^= _zorbistHash.KingSideCastle[_bitBoardContext.Player.Current];
-                _bitBoardContext.Hash ^= _zorbistHash.QueenSideCastle[_bitBoardContext.Player.Current];
             }
 
             if (move.CastleBreak)
@@ -129,7 +140,10 @@ namespace Queene.Core.MovesGenerating.Pieces
 
                 _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]];
                 _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Hash ^= _zorbistHash.KingSideCastle[_bitBoardContext.Player.Current];
+
+                //one of these is empty, which is fine as only occupied squares are read
+                _bitBoardContext.Squares[Rook.KingSideSourceSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
+                _bitBoardContext.Squares[Rook.KingSideDestinationSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
             }
             else if (move.IsCastleQueenSideMove)
             {
@@ -140,62 +154,94 @@ namespace Queene.Core.MovesGenerating.Pieces
 
                 _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]];
                 _bitBoardContext.Hash ^= _zorbistHash.Pieces[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.Rook][Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]];
-                _bitBoardContext.Hash ^= _zorbistHash.QueenSideCastle[_bitBoardContext.Player.Current];
+
+                _bitBoardContext.Squares[Rook.QueenSideSourceSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
+                _bitBoardContext.Squares[Rook.QueenSideDestinationSquare[_bitBoardContext.Player.Current]] = PieceTypeEnum.Rook;
             }
         }
 
         /// <summary>
-        /// Generates castling moves if available
+        /// Generates castling moves if available. Must not be called when the king is in check.
         /// </summary>
-        /// <param name="movesList">List of moves</param>
-        /// <param name="square">King square</param>
         /// <param name="player">Player</param>
-        private void GenerateCastlings(byte player, byte square)
+        /// <param name="square">King square</param>
+        /// <param name="attacked">Squares attacked by enemy pawns, knights and king</param>
+        private void GenerateCastlings(byte player, byte square, ulong attacked)
         {
-            if (_bitBoardContext.CanCastle[player])
-            {
-                if (_bitBoardContext.CanCastleKingSide[player] &&
-                    Rook.IsRookOnKingSideInitialPosition(_bitBoardContext) &&
-                    !AreCastlingSquaresOccupied(_castleKingSideSquaresLine[player]) &&
-                    !AreCastlingSquaresUnderAttack(_castleKingSideSquares[player]))
-                    AddMoves(_castleKingSideDestinationSquareMasks[player], square, MoveTypeEnum.Castle);
+            if (_bitBoardContext.CanCastleKingSide[player] &&
+                Rook.IsRookOnKingSideInitialPosition(_bitBoardContext) &&
+                !AreCastlingSquaresOccupied(_castleKingSideSquaresLine[player]) &&
+                !AreCastlingSquaresUnderAttack(_castleKingSideKingPath[player], attacked))
+                AddMoves(_castleKingSideDestinationSquareMasks[player], square, MoveTypeEnum.Castle);
 
-                if (_bitBoardContext.CanCastleQueenSide[player] &&
-                    Rook.IsRookOnQueenSideInitialPosition(_bitBoardContext) &&
-                    !AreCastlingSquaresOccupied(_castleQueenSideOccupancySquaresLine[player]) &&
-                    !AreCastlingSquaresUnderAttack(_castleQueenSideSquares[player]))
-                    AddMoves(_castleQueenSideDestinationSquareMasks[player], square, MoveTypeEnum.Castle);
+            if (_bitBoardContext.CanCastleQueenSide[player] &&
+                Rook.IsRookOnQueenSideInitialPosition(_bitBoardContext) &&
+                !AreCastlingSquaresOccupied(_castleQueenSideOccupancySquaresLine[player]) &&
+                !AreCastlingSquaresUnderAttack(_castleQueenSideKingPath[player], attacked))
+                AddMoves(_castleQueenSideDestinationSquareMasks[player], square, MoveTypeEnum.Castle);
+        }
+
+        /// <summary>
+        /// Adds king moves to squares which are not attacked by enemy sliders
+        /// </summary>
+        private void AddKingMoves(ulong targets, byte fromSquare)
+        {
+            //the king must not block the slider it is moving away from
+            var occupied = _bitBoardContext.OccupiedSquares ^ Powers.powersOfTwo[fromSquare];
+
+            for (; targets != 0; targets &= targets - 1)
+            {
+                var to = BitwiseHelper.FastBitScanForward(targets);
+
+                if (!IsAttackedBySlider(to, occupied))
+                    _movesList.Add(new Move(fromSquare, to, MoveTypeEnum.Move));
             }
         }
 
-        private void AddMoves(ulong moves, byte fromSquare)
+        /// <summary>
+        /// All squares attacked by enemy pawns, knights and king
+        /// </summary>
+        private ulong NonSliderAttacks()
         {
-            if (moves == 0)
-                return;
+            var enemy = _bitBoardContext.Pieces[_bitBoardContext.Player.Oponnent];
+            var pawns = enemy[(byte)PieceTypeEnum.Pawn];
 
-            _bitBoardContext.OccupiedSquares ^= Powers.powersOfTwo[Square];
+            //enemy pawns attack in the direction opposite to the current player
+            var attacked = _bitBoardContext.Player.Current == Player.White
+                ? ((pawns >> 9) & ~FileA) | ((pawns >> 7) & ~FileH)
+                : ((pawns << 7) & ~FileA) | ((pawns << 9) & ~FileH);
 
-            while (moves > 0)
-            {
-                _square = BitwiseHelper.FastBitScanForward(moves);
+            for (var knights = enemy[(byte)PieceTypeEnum.Knight]; knights != 0; knights &= knights - 1)
+                attacked |= MovesContainer.KnightMoves[BitwiseHelper.FastBitScanForward(knights)];
 
-                if (!BitBoard.IsSquareAttacked(_bitBoardContext, _bitBoardContext.Player, _square))
-                    _movesList.Add(new Move(fromSquare, _square, MoveTypeEnum.Move, PieceTypeEnum.Knight));
+            for (var king = enemy[(byte)PieceTypeEnum.King]; king != 0; king &= king - 1)
+                attacked |= MovesContainer.KingMoves[BitwiseHelper.FastBitScanForward(king)];
 
-                moves ^= Powers.powersOfTwo[_square];
-            }
-
-            _bitBoardContext.OccupiedSquares ^= Powers.powersOfTwo[Square];
+            return attacked;
         }
 
-        private bool AreCastlingSquaresUnderAttack(byte[] castlingSquares)
+        private bool IsAttackedBySlider(byte square, ulong occupied)
         {
-            if (BitBoard.IsSquareAttacked(_bitBoardContext, _bitBoardContext.Player, Square))
+            var rooksAndQueens = _bitBoardContext.OpponentRooksAndQueens;
+            var bishopsAndQueens = _bitBoardContext.OpponentBishopsAndQueens;
+
+            //magic lookup is needed only when an enemy slider is on a line with the square
+            if ((SquaresBetweenMasksGeneratorHelper.MasksStraightRays[square] & rooksAndQueens) != 0 &&
+                (Slider.GetAttacks(occupied, MovesContainer.RookMagics[square]) & rooksAndQueens) != 0)
                 return true;
 
-            for (byte i = 0; i < castlingSquares.Length; i++)
+            return (SquaresBetweenMasksGeneratorHelper.MasksDiagonalRays[square] & bishopsAndQueens) != 0 &&
+                (Slider.GetAttacks(occupied, MovesContainer.BishopMagics[square]) & bishopsAndQueens) != 0;
+        }
+
+        private bool AreCastlingSquaresUnderAttack(ulong kingPath, ulong attacked)
+        {
+            if ((kingPath & attacked) != 0)
+                return true;
+
+            for (; kingPath != 0; kingPath &= kingPath - 1)
             {
-                if (BitBoard.IsSquareAttacked(_bitBoardContext, _bitBoardContext.Player, castlingSquares[i]))
+                if (IsAttackedBySlider(BitwiseHelper.FastBitScanForward(kingPath), _bitBoardContext.OccupiedSquares))
                     return true;
             }
 

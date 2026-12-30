@@ -1,4 +1,7 @@
-﻿using Queene.Core.MovesGenerating.Hashing;
+﻿using Queene.Core.Consts;
+using Queene.Core.Models;
+using Queene.Core.MovesGenerating.Hashing;
+using System;
 
 namespace Queene.Core.Engine.PerftCounter
 {
@@ -13,17 +16,18 @@ namespace Queene.Core.Engine.PerftCounter
 
         public ulong Run(int depth)
         {
-            var moves = _board.GenerateMoves();
+            Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
+            int count = _board.GenerateMoves(moves);
 
             if (depth == 1)
-                return (ulong)moves.Length;
+                return (ulong)count;
 
             //if (PerftTranspositionTable.TryGet(_board.BoardContext.Hash, depth, out ulong cachedNodes))
             //    return cachedNodes;
 
             ulong nodes = 0;
 
-            for (int i = 0; i < moves.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 var extMove = _board.MakeMove(moves[i]);
 

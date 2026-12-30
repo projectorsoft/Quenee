@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Queene.Core.Tests.MoveGenerating.Pieces
 {
-    public class RookTests : TestsBase
+    public class RookTests : PieceTestsBase
     {
         public RookTests() : base()
         {
@@ -25,7 +25,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -45,7 +45,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -65,7 +65,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -84,7 +84,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -102,7 +102,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -121,7 +121,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -140,7 +140,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var rook = new Rook(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var rook = new Rook(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             rook.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -148,6 +148,22 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             // Assert
             var moves = _movesList.Get();
             moves.Should().BeEquivalentTo(expectedMoves);
+        }
+
+        [Theory(DisplayName = "Should generate exactly the expected rook moves")]
+        [InlineData("4k3/8/8/8/8/8/P7/R3K3 w - - 0 1", "a1b1, a1c1, a1d1")]
+        //pinned rook can move along the pin and capture the pinner
+        [InlineData("4k3/8/8/8/4r3/8/4R3/4K3 w - - 0 1", "e2e3, e2e4")]
+        public void ShouldGenerateExactlyRookMoves(string fen, string expected)
+        {
+            ShouldGenerate(PieceTypeEnum.Rook, fen, expected);
+        }
+
+        [Theory(DisplayName = "Should generate the same rook moves as the reference generator")]
+        [MemberData(nameof(ReferencePositions))]
+        public void ShouldMatchReferenceRookMoves(string fen, int depth)
+        {
+            ShouldMatchReference(PieceTypeEnum.Rook, fen, depth);
         }
     }
 }

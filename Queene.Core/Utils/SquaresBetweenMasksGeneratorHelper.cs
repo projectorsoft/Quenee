@@ -10,10 +10,26 @@ namespace Queene.Core.Utils
 		public static readonly ulong[][] MasksSquareBySquareDiagonals = new ulong[64][];
 		public static readonly ulong[][] MasksSquareBySquareRanksAndFiles = new ulong[64][];
 
+		/// <summary>
+		/// Whole rank, file or diagonal going through both squares, 0 when they are not aligned
+		/// </summary>
+		public static readonly ulong[][] MasksLineThroughSquares = new ulong[64][];
+
+		/// <summary>
+		/// Ranks and files of a square, used to tell if a rook or queen can be on a line with it
+		/// </summary>
+		public static readonly ulong[] MasksStraightRays = new ulong[64];
+
+		/// <summary>
+		/// Diagonals of a square, used to tell if a bishop or queen can be on a line with it
+		/// </summary>
+		public static readonly ulong[] MasksDiagonalRays = new ulong[64];
+
 		static SquaresBetweenMasksGeneratorHelper()
         {
 			for (int i = 0; i < 64; i++)
 			{
+				MasksLineThroughSquares[i] = new ulong[64];
 				MasksBeetwenSquaresRanksAndFiles[i] = new ulong[64];
 				MasksBeetwenSquaresDiagonals[i] = new ulong[64];
 				MasksSquareBySquareDiagonals[i] = new ulong[64];
@@ -27,6 +43,30 @@ namespace Queene.Core.Utils
 			GenerateMasksBetweenSquaresInRanks();
 			GenerateMasksBetweenSquaresInDiagonals();
 			GenerateMasksBetweenSquaresInAntiDiagonals();
+			GenerateMasksLineThroughSquares(BoardConsts.FileFullState, MasksStraightRays);
+			GenerateMasksLineThroughSquares(BoardConsts.RankFullState, MasksStraightRays);
+			GenerateMasksLineThroughSquares(BoardConsts.DiagFullState, MasksDiagonalRays);
+			GenerateMasksLineThroughSquares(BoardConsts.AntyDiagFullState, MasksDiagonalRays);
+		}
+
+		private static void GenerateMasksLineThroughSquares(ulong[] lines, ulong[] rays)
+		{
+			foreach (var line in lines)
+			{
+				for (ulong from = line; from != 0; from &= from - 1)
+				{
+					for (ulong to = line; to != 0; to &= to - 1)
+					{
+						int a = BitwiseHelper.FastBitScanForward(from);
+						int b = BitwiseHelper.FastBitScanForward(to);
+
+						if (a != b)
+							MasksLineThroughSquares[a][b] = line;
+
+						rays[BitwiseHelper.FastBitScanForward(from)] |= line;
+					}
+				}
+			}
 		}
 
 		private static void GenerateMasksBetweenSquaresInFiles()

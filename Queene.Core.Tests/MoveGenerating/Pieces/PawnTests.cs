@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Queene.Core.Tests.MoveGenerating.Pieces
 {
-    public class PawnTests : TestsBase
+    public class PawnTests : PieceTestsBase
     {
         public PawnTests() : base()
         {
@@ -25,7 +25,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -45,7 +45,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -72,7 +72,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -100,7 +100,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -121,7 +121,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -141,7 +141,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -168,7 +168,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -196,7 +196,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -217,7 +217,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -237,7 +237,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -257,7 +257,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -276,7 +276,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -294,7 +294,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -312,7 +312,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -331,7 +331,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -350,7 +350,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -369,7 +369,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var pawn = new Pawn(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var pawn = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             pawn.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -377,6 +377,26 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             // Assert
             var moves = _movesList.Get();
             moves.Should().BeEquivalentTo(expectedMoves);
+        }
+
+        [Theory(DisplayName = "Should generate exactly the expected pawn moves")]
+        //edge files, captures must not wrap around the board
+        [InlineData("4k3/8/8/8/8/1p4p1/P6P/4K3 w - - 0 1", "a2a3, a2a4, a2b3, h2h3, h2h4, h2g3")]
+        [InlineData("4k3/p6p/1P4P1/8/8/8/8/4K3 b - - 0 1", "a7a6, a7a5, a7b6, h7h6, h7h5, h7g6")]
+        //blocked single and double pushes
+        [InlineData("4k3/8/8/8/3n4/4n3/3PP3/7K w - - 0 1", "d2d3, d2e3")]
+        //promotion by push and by capture
+        [InlineData("1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8=n, a7a8=b, a7a8=r, a7a8=q, a7b8=n, a7b8=b, a7b8=r, a7b8=q")]
+        public void ShouldGenerateExactlyPawnMoves(string fen, string expected)
+        {
+            ShouldGenerate(PieceTypeEnum.Pawn, fen, expected);
+        }
+
+        [Theory(DisplayName = "Should generate the same pawn moves as the reference generator")]
+        [MemberData(nameof(ReferencePositions))]
+        public void ShouldMatchReferencePawnMoves(string fen, int depth)
+        {
+            ShouldMatchReference(PieceTypeEnum.Pawn, fen, depth);
         }
     }
 }

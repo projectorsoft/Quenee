@@ -3,7 +3,6 @@ using Queene.Core.Enums;
 using Queene.Core.Fen;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Pieces;
-using Queene.Core.MovesGenerating.PiecesList;
 using Queene.Core.Tests.MoveGenerating.Pieces.TestData;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +10,7 @@ using Xunit;
 
 namespace Queene.Core.Tests.MoveGenerating.Pieces
 {
-    public class KingTests : TestsBase
+    public class KingTests : PieceTestsBase
     {
         public KingTests() : base()
         {
@@ -26,8 +25,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var piecesListService = new PiecesListService(_bitBoard.Context);
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -48,7 +46,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             _bitBoard.SetupBoard(boardState);
 
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -69,7 +67,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -94,7 +92,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -121,7 +119,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -154,7 +152,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -179,7 +177,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -204,7 +202,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -225,7 +223,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -246,7 +244,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -267,7 +265,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -287,7 +285,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -307,7 +305,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var king = new King(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var king = new King(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             king.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -316,6 +314,25 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             var moves = _movesList.Get();
 
             moves.Should().BeEquivalentTo(expectedMoves);
+        }
+
+        [Theory(DisplayName = "Should generate exactly the expected king moves")]
+        //king can not step back along the line of the checking rook
+        [InlineData("4k3/8/8/8/8/8/8/r3K3 w - - 0 1", "e1d2, e1e2, e1f2")]
+        //attacked b1 does not prevent queen side castling
+        [InlineData("1r2k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1d1, e1d2, e1e2, e1f2, e1f1, e1g1 castle, e1c1 castle")]
+        //attacked d1 does
+        [InlineData("3rk3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1e2, e1f2, e1f1, e1g1 castle")]
+        public void ShouldGenerateExactlyKingMoves(string fen, string expected)
+        {
+            ShouldGenerate(PieceTypeEnum.King, fen, expected);
+        }
+
+        [Theory(DisplayName = "Should generate the same king moves as the reference generator")]
+        [MemberData(nameof(ReferencePositions))]
+        public void ShouldMatchReferenceKingMoves(string fen, int depth)
+        {
+            ShouldMatchReference(PieceTypeEnum.King, fen, depth);
         }
     }
 }

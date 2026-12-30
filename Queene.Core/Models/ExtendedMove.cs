@@ -28,6 +28,16 @@ namespace Queene.Core.Models
         /// </summary>
         public bool QueenSideCastleBreak { get; set; }
 
+        /// <summary>
+        /// Set to true when capturing opponent rook takes away his king side castle right
+        /// </summary>
+        public bool OpponentKingSideCastleBreak { get; set; }
+
+        /// <summary>
+        /// Set to true when capturing opponent rook takes away his queen side castle right
+        /// </summary>
+        public bool OpponentQueenSideCastleBreak { get; set; }
+
         public byte? EnPassanteSquare { get; set; }
         public byte? CaptureSquare { get; set; }
 

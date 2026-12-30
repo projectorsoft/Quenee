@@ -62,9 +62,9 @@ namespace Queene.Core.MovesGenerating
 			UpdateBoardState();
 
             _context.SetOpponnentSliders();
-			_context.InitPiecesList();
+			_context.InitSquares();
 
-			var kingSquare = _context.PieceTypeList[_context.Player.Current][(byte)PieceTypeEnum.King].GetAtIndex(0);
+			var kingSquare = _context.KingSquare(_context.Player.Current);
 
 			SetupCastlingRights(state);
 
@@ -171,36 +171,6 @@ namespace Queene.Core.MovesGenerating
 			_context.PinnedSquares = GetPinnedPieces(player, kingSquare, out ulong pinners);
 			_context.Pinners = pinners;
 		}
-
-        public static bool IsSquareAttacked(BoardContext context, Player player, byte square)
-        {
-            var opp = player.Oponnent;
-            var oppPieces = context.Pieces[opp];
-            ulong occupied = context.OccupiedSquares;
-
-            if ((MovesContainer.KnightMoves[square] & oppPieces[(byte)PieceTypeEnum.Knight]) != 0)
-                return true;
-
-            var pawnAttackMask = player.Current == Player.White
-                ? MovesContainer.PawnWhiteCaptures[square]
-                : MovesContainer.PawnBlackCaptures[square];
-
-            if ((pawnAttackMask & oppPieces[(byte)PieceTypeEnum.Pawn]) != 0)
-                return true;
-
-            if ((MovesContainer.KingMoves[square] & oppPieces[(byte)PieceTypeEnum.King]) != 0)
-                return true;
-
-            var diagAttacks = Slider.GetAttacks(occupied, MovesContainer.BishopMagics[square]);
-            if ((diagAttacks & (oppPieces[(byte)PieceTypeEnum.Bishop] | oppPieces[(byte)PieceTypeEnum.Queen])) != 0)
-                return true;
-
-            var straightAttacks = Slider.GetAttacks(occupied, MovesContainer.RookMagics[square]);
-            if ((straightAttacks & (oppPieces[(byte)PieceTypeEnum.Rook] | oppPieces[(byte)PieceTypeEnum.Queen])) != 0)
-                return true;
-
-            return false;
-        }
 
         private ulong GetCheckedSquaresAndAttackers(Player player, byte square, out ulong attackers)
         {

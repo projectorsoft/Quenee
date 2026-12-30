@@ -15,9 +15,6 @@ namespace Queene.Core.MovesGenerating
 		{
 			_count = 0;
 			_moves = new Move[BoardConsts.MAX_MOVES_NUMBER];
-
-			for (int i = 0; i < BoardConsts.MAX_MOVES_NUMBER; i++)
-				_moves[i] = new Move();
 		}
 
 		public void Add(Move move)
@@ -42,6 +39,11 @@ namespace Queene.Core.MovesGenerating
 
             return span.Slice(0, _count).ToArray();
 		}
+
+        public void CopyTo(Span<Move> destination)
+        {
+            new ReadOnlySpan<Move>(_moves, 0, _count).CopyTo(destination);
+        }
 
         public void RemoveAtIndex(int index)
         {

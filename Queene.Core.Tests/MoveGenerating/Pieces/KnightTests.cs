@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Queene.Core.Tests.MoveGenerating.Pieces
 {
-    public class KnightTests : TestsBase
+    public class KnightTests : PieceTestsBase
     {
         public KnightTests() : base()
         {
@@ -25,7 +25,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -45,7 +45,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -64,7 +64,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -82,7 +82,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -101,7 +101,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -119,7 +119,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var knight = new Knight(_bitBoard.Context, _movesList, _piecesListService, _zorbistHash);
+            var knight = new Knight(_bitBoard.Context, _movesList, _zorbistHash);
 
             // Act
             knight.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -127,6 +127,23 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
             // Assert
             var moves = _movesList.Get();
             moves.Should().BeEmpty();
+        }
+
+        [Theory(DisplayName = "Should generate exactly the expected knight moves")]
+        //capture and quiet moves of both knights
+        [InlineData("4k3/8/8/8/8/2p5/8/1N2K1N1 w - - 0 1", "b1a3, b1c3, b1d2, g1e2, g1f3, g1h3")]
+        //pinned knight has no moves, the other one is not affected
+        [InlineData("4r1k1/8/8/8/8/8/4N3/1N2K3 w - - 0 1", "b1a3, b1c3, b1d2")]
+        public void ShouldGenerateExactlyKnightMoves(string fen, string expected)
+        {
+            ShouldGenerate(PieceTypeEnum.Knight, fen, expected);
+        }
+
+        [Theory(DisplayName = "Should generate the same knight moves as the reference generator")]
+        [MemberData(nameof(ReferencePositions))]
+        public void ShouldMatchReferenceKnightMoves(string fen, int depth)
+        {
+            ShouldMatchReference(PieceTypeEnum.Knight, fen, depth);
         }
     }
 }

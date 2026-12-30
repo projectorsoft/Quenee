@@ -3,7 +3,6 @@ using Queene.Core.Enums;
 using Queene.Core.Magics;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
 using Queene.Core.Utils;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -13,100 +12,44 @@ namespace Queene.Core.MovesGenerating.Pieces
     {
         public Slider(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, piecesListService, zorbistHash)
+            : base(bitBoardContext, movesList, zorbistHash)
         {
         }
 
-        protected void GenerateMoves(MagicResult[] magics, MoveGenerationTypeEnum generationType, SliderTypeEnum sliderType)
+        /// <summary>
+        /// Generates moves for every piece of this type. Queen passes both magic tables.
+        /// </summary>
+        protected void GenerateSliderMoves(MoveGenerationTypeEnum generationType, MagicResult[] magics, MagicResult[] secondMagics = null)
         {
             var player = _bitBoardContext.Player.Current;
-            var opp = _bitBoardContext.Player.Oponnent;
-            var pieceList = _bitBoardContext.PieceTypeList[player][(byte)PieceType];
-            var count = pieceList.Count();
+            var pieces = _bitBoardContext.Pieces[player][(byte)PieceType];
+
+            if (pieces == 0)
+                return;
+
             var occupied = _bitBoardContext.OccupiedSquares;
-            var empty = _bitBoardContext.EmptySquares;
-            var attackers = _bitBoardContext.Attackers;
-            var checkedSquares = _bitBoardContext.CheckedSquares;
-            var pinnersAll = _bitBoardContext.Pinners;
+            var target = TargetMask(generationType);
             var pinnedSquares = _bitBoardContext.PinnedSquares;
-            var oppAll = _bitBoardContext.Pieces[opp][(byte)PieceTypeEnum.All];
-            var kingSquare = _bitBoardContext.PieceTypeList[player][(byte)PieceTypeEnum.King].GetAtIndex(0);
+            var linesThroughKing = SquaresBetweenMasksGeneratorHelper.MasksLineThroughSquares[_bitBoardContext.KingSquare(player)];
 
-            for (int i = 0; i < count; i++)
+            for (; pieces != 0; pieces &= pieces - 1)
             {
-                _moves = 0;
-                _captures = 0;
+                var square = BitwiseHelper.FastBitScanForward(pieces);
+                var attacks = GetAttacks(occupied, magics[square]);
 
-                _square = pieceList.GetAtIndex(i);
+                if (secondMagics != null)
+                    attacks |= GetAttacks(occupied, secondMagics[square]);
 
-                var attacks = GetAttacks(occupied, magics[_square]);
+                var moves = attacks & target;
 
-                if (generationType == MoveGenerationTypeEnum.All)
-                    _moves = attacks & empty;
+                //pinned piece can only move along the line it is pinned on
+                if ((pinnedSquares & Powers.powersOfTwo[square]) != 0)
+                    moves &= linesThroughKing[square];
 
-                _captures = attacks & oppAll;
-
-                if (attackers != 0)
-                {
-                    _moves &= checkedSquares;
-                    _captures &= attackers;
-                }
-
-                if (pinnersAll != 0 && (pinnedSquares & Powers.powersOfTwo[_square]) != 0)
-                {
-                    var pinners = attacks & pinnersAll;
-
-                    if (pinners == 0)
-                    {
-                        _moves = 0;
-                        _captures = 0;
-                    }
-                    else
-                    {
-                        var valid = false;
-                        while (pinners != 0)
-                        {
-                            var pinnerSquare = BitwiseHelper.FastBitScanForward(pinners);
-                            pinners ^= Powers.powersOfTwo[pinnerSquare];
-
-                            ulong masksBetween;
-                            if (sliderType == SliderTypeEnum.Bishop)
-                                masksBetween = SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[pinnerSquare][kingSquare];
-                            else
-                                masksBetween = SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[pinnerSquare][kingSquare];
-
-                            if ((masksBetween & Powers.powersOfTwo[_square]) == 0)
-                                continue;
-
-                            _moves &= (masksBetween ^ pinnedSquares);
-                            _captures &= (_bitBoardContext.Pinners & Powers.powersOfTwo[pinnerSquare]);
-
-                            valid = true;
-                            break;
-                        }
-
-                        if (!valid)
-                        {
-                            _moves = 0;
-                            _captures = 0;
-                        }
-                    }
-                }
-
-                var combined = _moves | _captures;
-                if (combined != 0)
-                    AddMoves(combined, _square, MoveTypeEnum.Move);
+                if (moves != 0)
+                    AddMoves(moves, square, MoveTypeEnum.Move);
             }
-        }
-
-        private ulong GetMaskBeetwenSquares(byte pinnerSquare, SliderTypeEnum sliderType)
-        {
-            if (sliderType == SliderTypeEnum.Bishop)
-                return SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[pinnerSquare][_bitBoardContext.PieceTypeList[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.King].GetAtIndex(0)];
-
-            return SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[pinnerSquare][_bitBoardContext.PieceTypeList[_bitBoardContext.Player.Current][(byte)PieceTypeEnum.King].GetAtIndex(0)];
         }
 
         public static ulong GetAttacks(ulong occupied, MagicResult magic)

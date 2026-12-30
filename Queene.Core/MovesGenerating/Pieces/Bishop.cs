@@ -1,7 +1,6 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
 using QueeneEngine.Engine.Magics;
 
 namespace Queene.Core.MovesGenerating.Pieces
@@ -13,15 +12,14 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         public Bishop(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, piecesListService, zorbistHash)
+            : base(bitBoardContext, movesList, zorbistHash)
         {
         }
 
         public void GenerateMoves(MoveGenerationTypeEnum generationType)
         {
-            GenerateMoves(MovesContainer.BishopMagics, generationType, SliderTypeEnum.Bishop);
+            GenerateSliderMoves(generationType, MovesContainer.BishopMagics);
         }
     }
 }

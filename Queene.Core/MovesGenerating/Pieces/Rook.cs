@@ -1,7 +1,6 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
-using Queene.Core.MovesGenerating.PiecesList;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -19,15 +18,14 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         public Rook(BoardContext bitBoardContext,
             IList<Move> movesList,
-            IPiecesListService piecesListService,
             ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, piecesListService, zorbistHash)
+            : base(bitBoardContext, movesList, zorbistHash)
         {
         }
 
         public void GenerateMoves(MoveGenerationTypeEnum generationType)
         {
-            GenerateMoves(MovesContainer.RookMagics, generationType, SliderTypeEnum.Rook);
+            GenerateSliderMoves(generationType, MovesContainer.RookMagics);
         }
 
         public override void MakeMove(ref ExtendedMove move)
@@ -38,13 +36,11 @@ namespace Queene.Core.MovesGenerating.Pieces
                 {
                     move.KingSideCastleBreak = true;
                     _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, false);
-                    _bitBoardContext.Hash ^= _zorbistHash.KingSideCastle[_bitBoardContext.Player.Current];
                 }
                 else if (_bitBoardContext.CanCastleQueenSide[_bitBoardContext.Player.Current] && move.From == QueenSideSourceSquare[_bitBoardContext.Player.Current])
                 {
                     move.QueenSideCastleBreak = true;
                     _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, false);
-                    _bitBoardContext.Hash ^= _zorbistHash.QueenSideCastle[_bitBoardContext.Player.Current];
                 }
             }
 
@@ -56,12 +52,10 @@ namespace Queene.Core.MovesGenerating.Pieces
             if (move.KingSideCastleBreak)
             {
                 _bitBoardContext.SetKingSideCastleAllowance(_bitBoardContext.Player.Current, true);
-                _bitBoardContext.Hash ^= _zorbistHash.KingSideCastle[_bitBoardContext.Player.Current];
             }
             else if (move.QueenSideCastleBreak)
             {
                 _bitBoardContext.SetQueenSideCastleAllowance(_bitBoardContext.Player.Current, true);
-                _bitBoardContext.Hash ^= _zorbistHash.QueenSideCastle[_bitBoardContext.Player.Current];
             }
 
             base.UnmakeMove(ref move);

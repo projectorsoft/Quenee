@@ -1,5 +1,7 @@
-﻿using Queene.Core.Enums;
+﻿using Queene.Core.Consts;
+using Queene.Core.Enums;
 using Queene.Core.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Queene.Core.Engine.Search
@@ -25,11 +27,12 @@ namespace Queene.Core.Engine.Search
             if (eval > alpha)
                 alpha = bestScore;
 
-            var moves = _board.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
+            Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
+            int count = _board.GenerateMoves(moves, MoveGenerationTypeEnum.OnlyCaptures);
 
             List<ExtendedMove> pv = [];
 
-            for (int i = 0; i < moves.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 var extMove = _board.MakeMove(moves[i]);
 

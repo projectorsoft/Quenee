@@ -15,7 +15,7 @@ namespace Queene.Core.Tests.PerftCounter
             // Arrange
             var board = new Board(_bitBoardContextConverter, _zorbistHash);
             board.NewGame(fen);
-            var hash = _bitBoard.Context.Hash;
+            var hash = board.BoardContext.Hash;
 
             var perft = new Perft(board);
 
@@ -24,7 +24,7 @@ namespace Queene.Core.Tests.PerftCounter
 
             // Assert
             result.Should().Be(expectedResult);
-            _bitBoard.Context.Hash.Should().Be(hash);
+            board.BoardContext.Hash.Should().Be(hash);
         }
     }
 }

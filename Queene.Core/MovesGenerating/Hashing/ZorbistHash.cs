@@ -1,4 +1,5 @@
 ﻿using Queene.Core.Enums;
+using System.Numerics;
 using QueeneEngine.Common;
 using System;
 
@@ -67,28 +68,49 @@ namespace Queene.Core.MovesGenerating.Hashing
             for (PlayerEnum player = PlayerEnum.Black; player <= PlayerEnum.White; player++)
             {
                 for (PieceTypeEnum piece = PieceTypeEnum.Knight; piece <= PieceTypeEnum.King; piece++)
-                    for (int i = 0; i < context.PieceTypeList[(byte)player][(byte)piece].Count(); i++)
-                    {
-                        var square = context.PieceTypeList[(byte)player][(byte)piece].GetAtIndex(i);
-                        hash ^= Pieces[(byte)player][(byte)piece][square];
-                    }
+                    for (ulong mask = context.Pieces[(byte)player][(byte)piece]; mask != 0; mask &= mask - 1)
+                        hash ^= Pieces[(byte)player][(byte)piece][BitOperations.TrailingZeroCount(mask)];
 
-                if (context.CanCastleKingSide[(byte)player])
-                    hash ^= KingSideCastle[(byte)player];
-
-                if (context.CanCastleQueenSide[(byte)player])
-                    hash ^= QueenSideCastle[(byte)player];
             }
+
+            hash ^= CastlingKey(context);
 
             if (context.EnPassantSquare.HasValue)
-            {
-                if (context.Player.Current == Models.Player.White)
-                    hash ^= EnPassante[Models.Player.White][context.EnPassantSquare.Value - 40];
-                else
-                    hash ^= EnPassante[Models.Player.Black][context.EnPassantSquare.Value - 16];
-            }
+                hash ^= EnPassantKey(context.Player.Current, context.EnPassantSquare.Value);
 
             return hash;
+        }
+
+        /// <summary>
+        /// Key of the en passant square
+        /// </summary>
+        /// <param name="sideToMove">Player who can capture en passant</param>
+        /// <param name="square">En passant square</param>
+        public ulong EnPassantKey(byte sideToMove, byte square)
+        {
+            return EnPassante[sideToMove][square & 7];
+        }
+
+        /// <summary>
+        /// Combined key of all castling rights which are still available
+        /// </summary>
+        public ulong CastlingKey(BoardContext context)
+        {
+            ulong key = 0;
+
+            for (int player = 0; player < 2; player++)
+            {
+                if (!context.CanCastle[player])
+                    continue;
+
+                if (context.CanCastleKingSide[player])
+                    key ^= KingSideCastle[player];
+
+                if (context.CanCastleQueenSide[player])
+                    key ^= QueenSideCastle[player];
+            }
+
+            return key;
         }
     }
 }

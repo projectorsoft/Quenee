@@ -1,4 +1,6 @@
-﻿using Queene.Core.Models;
+﻿using Queene.Core.Consts;
+using Queene.Core.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Queene.Core.Engine.Search
@@ -23,15 +25,16 @@ namespace Queene.Core.Engine.Search
 
         public (int, List<ExtendedMove>) Run(int alpha, int beta, int depth)
         {
-            var moves = _board.GenerateMoves();
-
             if (depth == 0)
                 return _quiescenceSearch.Run(alpha, beta);
+
+            Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
+            int count = _board.GenerateMoves(moves);
 
             List<ExtendedMove> pv = [];
             int bestScore = -Infinity;
 
-            for (int i = 0; i < moves.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 var extMove = _board.MakeMove(moves[i]);
 
@@ -55,7 +58,7 @@ namespace Queene.Core.Engine.Search
                     alpha = score;
             }
 
-            if (moves.Length == 0)
+            if (count == 0)
             {
                 //shortest path to mate
                 if (_board.BoardContext.IsCheck)

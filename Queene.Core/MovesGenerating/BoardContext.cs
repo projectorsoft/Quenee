@@ -3,8 +3,9 @@ using Queene.Core.Converters;
 using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Pieces;
-using Queene.Core.MovesGenerating.PiecesList;
 using QueeneEngine.Helpers.Bitwise;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
@@ -28,8 +29,10 @@ namespace Queene.Core.MovesGenerating
 		public byte FullMoveNumber { get; set; }
 		public byte HalfMoveNumber { get; set; }
 
-		public PieceTypeList[][] PieceTypeList { get; }
-		public PieceIndex[][] PieceIndices { get; }
+		/// <summary>
+		/// Piece type standing on each square, valid only for occupied squares
+		/// </summary>
+		public PieceTypeEnum[] Squares { get; } = new PieceTypeEnum[64];
 
 		public ulong OpponentRooksAndQueens { get; private set; }
 		public ulong OpponentBishopsAndQueens { get; private set; }
@@ -46,14 +49,6 @@ namespace Queene.Core.MovesGenerating
 			Pieces[0] = new ulong[8];
 			Pieces[1] = new ulong[8];
 
-			PieceTypeList = new PieceTypeList[2][];
-			PieceTypeList[0] = new PieceTypeList[6];
-			PieceTypeList[1] = new PieceTypeList[6];
-
-			PieceIndices = new PieceIndex[2][];
-			PieceIndices[0] = new PieceIndex[64];
-			PieceIndices[1] = new PieceIndex[64];
-
 			CanCastle = new bool[2];
 			CanCastleKingSide = new bool[2];
 			CanCastleQueenSide = new bool[2];
@@ -64,42 +59,25 @@ namespace Queene.Core.MovesGenerating
 
 			Player = new Player(PlayerEnum.White);
 
-			InitPiecesList();
+			InitSquares();
 		}
 
 		public bool IsCheck => Attackers > 0;
 
-		public void InitPiecesList()
-        {
-			for (int square = 0; square < 64; square++)
-			{
-				PieceIndices[(byte)PlayerEnum.Black][square] = null;
-				PieceIndices[(byte)PlayerEnum.White][square] = null;
-			}
+		public byte KingSquare(byte player) =>
+			BitwiseHelper.FastBitScanForward(Pieces[player][(byte)PieceTypeEnum.King]);
 
-			for (PieceTypeEnum pieceType = PieceTypeEnum.Knight; pieceType <= PieceTypeEnum.King; pieceType++)
-			{
-				InitPiecesList(PlayerEnum.Black, pieceType);
-				InitPiecesList(PlayerEnum.White, pieceType);
-			}
-		}
-
-		public void InitPiecesList(PlayerEnum player, PieceTypeEnum pieceType)
+		/// <summary>
+		/// Rebuilds Squares from the bitboards
+		/// </summary>
+		public void InitSquares()
 		{
-			var piecesList = PieceTypeList[(byte)player][(byte)pieceType] = new PieceTypeList(pieceType);
-			ulong mask = Pieces[(byte)player][(byte)pieceType];
+			Array.Fill(Squares, PieceTypeEnum.Empty);
 
-			byte square;
-
-			while (mask > 0)
-			{
-				square = BitwiseHelper.FastBitScanForward(mask);
-
-				piecesList.Add(square);
-				PieceIndices[(byte)player][square] = new PieceIndex(pieceType, piecesList.GetLastIndex());
-
-				mask ^= Powers.powersOfTwo[square];
-			}
+			for (int player = 0; player < 2; player++)
+				for (PieceTypeEnum pieceType = PieceTypeEnum.Knight; pieceType <= PieceTypeEnum.King; pieceType++)
+					for (ulong mask = Pieces[player][(byte)pieceType]; mask != 0; mask &= mask - 1)
+						Squares[BitwiseHelper.FastBitScanForward(mask)] = pieceType;
 		}
 
 		public void SetAllCastlesAllowance(byte player, bool value)
@@ -132,7 +110,7 @@ namespace Queene.Core.MovesGenerating
 
 		private void FixCastlingRights(byte player)
         {
-			if (PieceTypeList[player][(byte)PieceTypeEnum.King].GetAtIndex(0) != King.InitialSquare[player])
+			if (KingSquare(player) != King.InitialSquare[player])
 				SetAllCastlesAllowance(player, false);
 			else
 			{
@@ -147,13 +125,10 @@ namespace Queene.Core.MovesGenerating
 
 		public PieceTypeEnum GetPieceType(int square, byte playerByte)
 		{
-            var pieceIndex = PieceIndices[playerByte][square];
-
-            if (pieceIndex != null)
-                return pieceIndex.PieceType;
-
-            return PieceTypeEnum.Empty;
-        }
+			return BitwiseHelper.IsSet(Pieces[playerByte][(byte)PieceTypeEnum.All], square)
+				? Squares[square]
+				: PieceTypeEnum.Empty;
+		}
 
         public PieceTypeEnum? GetCapturedPieceType(int square, byte playerByte)
         {
@@ -179,26 +154,16 @@ namespace Queene.Core.MovesGenerating
 				sb.AppendLine();
                 sb.AppendLine($"{player.ToString()}:");
 				for (PieceTypeEnum pieceType = PieceTypeEnum.Knight; pieceType <= PieceTypeEnum.King; pieceType++)
-					sb.AppendLine(PieceTypeList[(byte)player][(byte)pieceType].ToString());
+				{
+					var squares = new List<string>();
+					for (ulong mask = Pieces[(byte)player][(byte)pieceType]; mask != 0; mask &= mask - 1)
+						squares.Add(BoardConsts.SQUARES_NAMES[BitwiseHelper.FastBitScanForward(mask)]);
+
+					sb.AppendLine($"{pieceType}: [{string.Join(", ", squares)}]");
+				}
 			}
 
 			return sb.ToString();
-        }
-
-        public string PrintPiecesIndicies()
-        {
-            var sb = new StringBuilder();
-
-            for (PlayerEnum player = PlayerEnum.Black; player <= PlayerEnum.White; player++)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"{player.ToString()}:");
-                for (int i=0; i < 64; i++)
-					if (PieceIndices[(byte)player][i] != null)
-						sb.AppendLine(PieceIndices[(byte)player][i].ToString());
-            }
-
-            return sb.ToString();
         }
 
         public override string ToString()

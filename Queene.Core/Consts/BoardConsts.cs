@@ -5,7 +5,7 @@ namespace Queene.Core.Consts
 {
     public static class BoardConsts
 	{
-		public const byte MAX_MOVES_NUMBER = 128;
+		public const int MAX_MOVES_NUMBER = 256; //max in a legal position is 218
 
 		public const ulong W_PAWNS_STARTING_POS = 0x000000000000ff00;
 		public const ulong W_ROOKS_STARTING_POS = 0x000000000000081;

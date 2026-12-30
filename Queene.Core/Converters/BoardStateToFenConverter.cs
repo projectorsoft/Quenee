@@ -117,7 +117,8 @@ namespace Queene.Core.Converters
 
 		private string ConvertEnPassante()
         {
-			return _boardState.EnPassant ?? FenHelper.EMPTY_SECTION_CHARACTER;
+			//fen uses lower case square names
+			return _boardState.EnPassant?.ToLowerInvariant() ?? FenHelper.EMPTY_SECTION_CHARACTER;
         }
 	}
 }

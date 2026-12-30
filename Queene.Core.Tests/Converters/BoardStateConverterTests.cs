@@ -55,12 +55,15 @@ namespace Queene.Core.Tests.Converters
             _boardStateConverter.PlayerPart.Should().Be(expectedPlayerPart);
         }
 
-        [Fact]
-        public void ShouldConvertEnPassante()
+        [Theory]
+        [InlineData("h6", "h6")]
+        [InlineData("H6", "h6")]
+        [InlineData(null, "-")]
+        public void ShouldConvertEnPassante(string enPassant, string expectedPart)
         {
             // Arrange
             var boardState = _fixture.Build<BoardState>()
-                .With(bs => bs.EnPassant, "h6")
+                .With(bs => bs.EnPassant, enPassant)
                 .Without(bs => bs.WhitePieces)
                 .Without(bs => bs.BlackPieces)
                 .Create();
@@ -69,7 +72,7 @@ namespace Queene.Core.Tests.Converters
             var fen = _boardStateConverter.Convert(boardState);
 
             // Assert
-            _boardStateConverter.EnPassantePart.Should().Be("h6");
+            _boardStateConverter.EnPassantePart.Should().Be(expectedPart);
         }
 
         [Fact]

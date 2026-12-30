@@ -24,6 +24,10 @@ namespace Quenee.ConsoleApp
             {
                 var command = Console.ReadLine();
 
+                //input ended, for example when commands are piped in
+                if (command is null)
+                    break;
+
                 try
                 {
                     parser.Execute(command);

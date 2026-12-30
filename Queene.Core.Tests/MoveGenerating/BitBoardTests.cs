@@ -38,18 +38,18 @@ namespace Queene.Core.Tests.MoveGenerating
             var king = new King(bitBoard.Context, _movesList);
 
             // Act
-            bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);
+            bitBoard.SetupChecksAndPins(bitBoard.Context.Player, king.Square);
 
             //Assert
             bitBoard.Context.CheckedSquares.Should().Be(expectedCheckedSquares);
             bitBoard.Context.Attackers.Should().Be(expectedAttackers);
         }
 
-        [Theory(DisplayName = "Should setup correct pinned squares and pinners")]
-        [InlineData("8/5k2/8/8/1b5q/8/3P1P2/4K3 w - - 0 1", 0x1400, 0x41000000)] //bishop and queen pinning pawns
-        [InlineData("8/1b3k1q/8/3P1P2/4K3/3P1P2/2q3b1/8 w - - 0 1", 0x1400140000, 0x41000000002200)] //bishop and queen pinning pawns all sides
-        [InlineData("4r3/8/4Q3/8/q1R1KQ1r/8/4R3/4q2k w - - 0 1", 0x80024000800, 0x800000081000008)] //rooks and queen all sides
-        public void ShouldSetupCorrectPinnedSquaresAndPinners(string fen, ulong expectedPinnedSquares, ulong expectedPinners)
+        [Theory(DisplayName = "Should setup correct pinned squares")]
+        [InlineData("8/5k2/8/8/1b5q/8/3P1P2/4K3 w - - 0 1", 0x1400)] //bishop and queen pinning pawns
+        [InlineData("8/1b3k1q/8/3P1P2/4K3/3P1P2/2q3b1/8 w - - 0 1", 0x1400140000)] //bishop and queen pinning pawns all sides
+        [InlineData("4r3/8/4Q3/8/q1R1KQ1r/8/4R3/4q2k w - - 0 1", 0x80024000800)] //rooks and queen all sides
+        public void ShouldSetupCorrectPinnedSquares(string fen, ulong expectedPinnedSquares)
         {
             // Arrange
             SquaresBetweenMasksGeneratorHelper.GenerateMasksBeetwenSquares();
@@ -61,11 +61,10 @@ namespace Queene.Core.Tests.MoveGenerating
             var king = new King(bitBoard.Context, _movesList);
 
             // Act
-            bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);
+            bitBoard.SetupChecksAndPins(bitBoard.Context.Player, king.Square);
 
             //Assert
             bitBoard.Context.PinnedSquares.Should().Be(expectedPinnedSquares);
-            bitBoard.Context.Pinners.Should().Be(expectedPinners);
         }
     }
 }

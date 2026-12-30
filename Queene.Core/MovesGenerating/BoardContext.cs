@@ -26,7 +26,6 @@ namespace Queene.Core.MovesGenerating
 		public byte? EnPassantSquare { get; set; }
 		public ulong Attackers { get; set; }
 		public ulong CheckedSquares { get; set; }
-		public ulong Pinners { get; set; }
 		public ulong PinnedSquares { get; set; }
 		public Player Player { get; }
 		/// <summary>

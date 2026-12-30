@@ -69,8 +69,7 @@ namespace Queene.Core.MovesGenerating
 			SetupCastlingRights(state);
 
             _context.Hash = _zorbistHash.CreateHash(_context);
-            SetupCheckingSquaresAndAttackers(_context.Player, kingSquare);
-            SetupPinnedPiecesAndPinners(_context.Player, kingSquare);
+            SetupChecksAndPins(_context.Player, kingSquare);
         }
 
 		private void SetupCastlingRights(BoardState state)
@@ -156,101 +155,50 @@ namespace Queene.Core.MovesGenerating
 				| _context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Rook)];
 		}
 
-		public void SetupCheckingSquaresAndAttackers(Player player, byte kingSquare)
+		/// <summary>
+		/// Finds checkers, squares resolving the check and pinned pieces by looking only at
+		/// enemy sliders standing on a line with the king
+		/// </summary>
+		public void SetupChecksAndPins(Player player, byte kingSquare)
 		{
-			_context.CheckedSquares = GetCheckedSquaresAndAttackers(player, kingSquare, out var attackers);
-			_context.Attackers = attackers;
-		}
+            var us = player.Current;
+            var them = player.Oponnent;
+            var occupied = _context.OccupiedSquares;
+            var own = _context.Pieces[BoardContext.Index(us, PieceTypeEnum.All)];
+            var captures = us == Player.White ? MovesContainer.PawnWhiteCaptures : MovesContainer.PawnBlackCaptures;
 
-		public void SetupPinnedPiecesAndPinners(Player player, byte kingSquare)
-		{
-			_context.PinnedSquares = GetPinnedPieces(player, kingSquare, out ulong pinners);
-			_context.Pinners = pinners;
-		}
+            ulong attackers = (MovesContainer.KnightMoves[kingSquare] & _context.Pieces[BoardContext.Index(them, PieceTypeEnum.Knight)])
+                | (captures[kingSquare] & _context.Pieces[BoardContext.Index(them, PieceTypeEnum.Pawn)]);
+            ulong checkedSquares = attackers;
+            ulong pinned = 0;
 
-        private ulong GetCheckedSquaresAndAttackers(Player player, byte square, out ulong attackers)
-        {
-            ulong result = 0;
-            ulong occupied = _context.OccupiedSquares;
+            var straight = SquaresBetweenMasksGeneratorHelper.MasksStraightRays[kingSquare] & _context.OpponentRooksAndQueens;
+            var diagonal = SquaresBetweenMasksGeneratorHelper.MasksDiagonalRays[kingSquare] & _context.OpponentBishopsAndQueens;
+            var kingBit = 1UL << kingSquare;
 
-            ulong rookAttacks = Slider.GetAttacks(occupied, MovesContainer.RookMagics[square]) & _context.OpponentRooksAndQueens;
-            ulong bishopAttacks = Slider.GetAttacks(occupied, MovesContainer.BishopMagics[square]) & _context.OpponentBishopsAndQueens;
-
-            ulong knightAttacks = MovesContainer.KnightMoves[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Knight)];
-            ulong kingAttacks = MovesContainer.KingMoves[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.King)];
-
-            ulong pawnAttacks = player.Current == Player.White
-                ? MovesContainer.PawnWhiteCaptures[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Pawn)]
-                : MovesContainer.PawnBlackCaptures[square] & _context.Pieces[BoardContext.Index(player.Oponnent, PieceTypeEnum.Pawn)];
-
-            attackers = rookAttacks | bishopAttacks | knightAttacks | kingAttacks | pawnAttacks;
-
-			if (BitOperations.PopCount(attackers) > 1)
-                return attackers;
-
-            if (rookAttacks != 0)
+            for (var snipers = straight | diagonal; snipers != 0; snipers &= snipers - 1)
             {
-                ulong attacksToSquare = rookAttacks;
-                while (attacksToSquare > 0)
+                var square = BitwiseHelper.FastBitScanForward(snipers);
+                var sniperBit = 1UL << square;
+                var line = (straight & sniperBit) != 0
+                    ? SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[square][kingSquare]
+                    : SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[square][kingSquare];
+                var blockers = line & occupied & ~(kingBit | sniperBit);
+
+                if (blockers == 0)
                 {
-                    var toSquare = BitwiseHelper.FastBitScanForward(attacksToSquare);
-                    result |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[toSquare][square];
-                    attacksToSquare ^= 1UL << toSquare;
+                    attackers |= sniperBit;
+                    checkedSquares |= line;
+                }
+                else if ((blockers & (blockers - 1)) == 0 && (blockers & own) != 0)
+                {
+                    pinned |= blockers;
                 }
             }
 
-            if (bishopAttacks != 0)
-            {
-                ulong attacksToSquare = bishopAttacks;
-                while (attacksToSquare > 0)
-                {
-                    var toSquare = BitwiseHelper.FastBitScanForward(attacksToSquare);
-                    result |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[toSquare][square];
-                    attacksToSquare ^= 1UL << toSquare;
-                }
-            }
-
-            result |= knightAttacks;
-            result |= kingAttacks;
-            result |= pawnAttacks;
-
-            return result;
-        }
-
-        private ulong GetPinnedPieces(Player player, byte kingSquare, out ulong pinners)
-        {
-            var playerIdx = player.Current;
-            ulong playerAll = _context.Pieces[BoardContext.Index(playerIdx, PieceTypeEnum.All)];
-            ulong occupied = _context.OccupiedSquares;
-
-            ulong rookPinners = Slider.GetXRayAttacks(occupied, playerAll, MovesContainer.RookMagics[kingSquare]) & _context.OpponentRooksAndQueens;
-
-            ulong bishopPinners = Slider.GetXRayAttacks(occupied, playerAll, MovesContainer.BishopMagics[kingSquare]) & _context.OpponentBishopsAndQueens;
-
-            pinners = rookPinners | bishopPinners;
-
-            if (pinners == 0)
-                return 0;
-
-            ulong pinnedSquares = 0;
-
-            ulong p = rookPinners;
-            while (p != 0)
-            {
-                var toSquare = BitwiseHelper.FastBitScanForward(p);
-                pinnedSquares |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresRanksAndFiles[toSquare][kingSquare] & playerAll;
-                p ^= 1UL << toSquare;
-            }
-
-            p = bishopPinners;
-            while (p != 0)
-            {
-                var toSquare = BitwiseHelper.FastBitScanForward(p);
-                pinnedSquares |= SquaresBetweenMasksGeneratorHelper.MasksBeetwenSquaresDiagonals[toSquare][kingSquare] & playerAll;
-                p ^= 1UL << toSquare;
-            }
-
-            return pinnedSquares;
+            _context.CheckedSquares = (attackers & (attackers - 1)) != 0 ? attackers : checkedSquares;
+            _context.Attackers = attackers;
+            _context.PinnedSquares = pinned;
         }
     }
 }

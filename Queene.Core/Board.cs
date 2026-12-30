@@ -75,7 +75,7 @@ namespace Queene.Core
             movesList.Clear();
             ctx.SetOpponnentSliders();
 
-            _bitBoard.SetupCheckingSquaresAndAttackers(ctx.Player, _king.Square);
+            _bitBoard.SetupChecksAndPins(ctx.Player, _king.Square);
 
             _king.GenerateMoves(generationType);
 
@@ -84,8 +84,6 @@ namespace Queene.Core
 
             if (!doubleCheck)
             {
-                _bitBoard.SetupPinnedPiecesAndPinners(ctx.Player, _king.Square);
-
                 _pawn.GenerateMoves(generationType);
                 _rook.GenerateMoves(generationType);
                 _knight.GenerateMoves(generationType);

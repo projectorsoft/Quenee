@@ -17,7 +17,6 @@ namespace Queene.Core
     {
         private readonly Board _board;
         private readonly IBitBoardContextConverter _bitBoardContextConverter;
-        private readonly IMemoryCache _movesCache;
         private readonly ZorbistHash _zorbistHash;
         private readonly Stack<ExtendedMove> _movesHistory;
 
@@ -25,7 +24,6 @@ namespace Queene.Core
 
         public Game(IBitBoardContextConverter bitBoardContextConverter,
             IMagicsBinaryPersisterService magicsBinaryPersister,
-            IMemoryCache movesCache,
             ZorbistHash zorbistHash)
         {
             SquaresBetweenMasksGeneratorHelper.GenerateMasksBeetwenSquares();
@@ -35,7 +33,6 @@ namespace Queene.Core
             if (zorbistHash == null)
                 throw new ArgumentNullException("Missing Zorbis hash");
 
-            _movesCache = movesCache;
             _board = new Board(bitBoardContextConverter, zorbistHash);
             _bitBoardContextConverter = bitBoardContextConverter;
             _zorbistHash = zorbistHash;

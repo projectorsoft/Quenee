@@ -103,7 +103,8 @@ namespace Queene.Core.MovesGenerating.Pieces
         /// <param name="offset">Difference between destination and source square</param>
         private void AddPawnMoves(ulong targets, int offset)
         {
-            var movesList = _movesList;
+            var buffer = _movesList.Buffer;
+            var count = _movesList.Count;
 
             for (; targets != 0; targets &= targets - 1)
             {
@@ -112,15 +113,17 @@ namespace Queene.Core.MovesGenerating.Pieces
 
                 if ((PromotionRanks & (1UL << to)) == 0)
                 {
-                    movesList.Add(new Move(from, to, MoveTypeEnum.Move));
+                    buffer[count++] = new Move(from, to, MoveTypeEnum.Move);
                     continue;
                 }
 
-                movesList.Add(new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Knight));
-                movesList.Add(new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Bishop));
-                movesList.Add(new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Rook));
-                movesList.Add(new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Queen));
+                buffer[count++] = new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Knight);
+                buffer[count++] = new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Bishop);
+                buffer[count++] = new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Rook);
+                buffer[count++] = new Move(from, to, MoveTypeEnum.Promotion, PieceTypeEnum.Queen);
             }
+
+            _movesList.SetCount(count);
         }
 
         private void GenerateEnPassant()

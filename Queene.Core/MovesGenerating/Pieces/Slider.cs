@@ -55,12 +55,5 @@ namespace Queene.Core.MovesGenerating.Pieces
             occupied >>= magic.Shift;
             return magic.Attacks[occupied];
         }
-
-        public static ulong GetXRayAttacks(ulong occcupied, ulong blockers, MagicResult magic)
-        {
-            ulong attacks = GetAttacks(occcupied, magic);
-            blockers &= attacks;
-            return attacks ^ GetAttacks(occcupied ^ blockers, magic);
-        }
     }
 }

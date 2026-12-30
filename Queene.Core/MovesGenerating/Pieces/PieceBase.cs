@@ -42,17 +42,13 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         protected void AddMoves(ulong mask, byte fromSquare, MoveTypeEnum moveType, PieceTypeEnum promotionPieceType = PieceTypeEnum.Knight)
         {
-            var movesList = _movesList;
-            var localFrom = fromSquare;
-            var localMoveType = moveType;
-            var localPromotion = promotionPieceType;
+            var buffer = _movesList.Buffer;
+            var count = _movesList.Count;
 
-            while (mask != 0)
-            {
-                var sq = BitwiseHelper.FastBitScanForward(mask);
-                movesList.Add(new Move(localFrom, sq, localMoveType, localPromotion));
-                mask &= mask - 1UL;
-            }
+            for (; mask != 0; mask &= mask - 1UL)
+                buffer[count++] = new Move(fromSquare, BitwiseHelper.FastBitScanForward(mask), moveType, promotionPieceType);
+
+            _movesList.SetCount(count);
         }
     }
 }

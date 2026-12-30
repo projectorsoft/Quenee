@@ -17,6 +17,10 @@ namespace Queene.Core.MovesGenerating
 			_moves = new Move[BoardConsts.MAX_MOVES_NUMBER];
 		}
 
+		public Move[] Buffer => _moves;
+
+		public void SetCount(int count) => _count = count;
+
 		public void Add(Move move)
 		{
 			_moves[_count++] = move;

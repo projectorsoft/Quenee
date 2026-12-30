@@ -30,12 +30,12 @@ namespace Queene.Core
             _zorbistHash = zorbistHash;
             _bitBoard = new BitBoard(bitBoardContextConverter, zorbistHash);
 
-            _pawn = new Pawn(_bitBoard.Context, _movesList, zorbistHash);
-            _king = new King(_bitBoard.Context, _movesList, zorbistHash);
-            _rook = new Rook(_bitBoard.Context, _movesList, zorbistHash);
-            _knight = new Knight(_bitBoard.Context, _movesList, zorbistHash);
-            _bishop = new Bishop(_bitBoard.Context, _movesList, zorbistHash);
-            _queen = new Queen(_bitBoard.Context, _movesList, zorbistHash);
+            _pawn = new Pawn(_bitBoard.Context, _movesList);
+            _king = new King(_bitBoard.Context, _movesList);
+            _rook = new Rook(_bitBoard.Context, _movesList);
+            _knight = new Knight(_bitBoard.Context, _movesList);
+            _bishop = new Bishop(_bitBoard.Context, _movesList);
+            _queen = new Queen(_bitBoard.Context, _movesList);
         }
 
         public void NewGame(string fen)

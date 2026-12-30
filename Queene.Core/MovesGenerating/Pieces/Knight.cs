@@ -1,5 +1,4 @@
 ﻿using Queene.Core.Enums;
-using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -11,9 +10,8 @@ namespace Queene.Core.MovesGenerating.Pieces
         public const int Value = 300;
 
         public Knight(BoardContext bitBoardContext,
-            MovesList movesList,
-            ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, zorbistHash)
+            MovesList movesList)
+            : base(bitBoardContext, movesList)
         {
         }
 

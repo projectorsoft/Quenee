@@ -159,7 +159,7 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             _bitBoard.SetupBoard(boardState);
             var hash = _bitBoard.Context.Hash;
 
-            var piece = new King(_bitBoard.Context, _movesList, _zorbistHash);
+            var piece = new King(_bitBoard.Context, _movesList);
 
             // Act
             piece.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -185,7 +185,7 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             _bitBoard.SetupBoard(boardState);
             var hash = _bitBoard.Context.Hash;
 
-            var piece = new King(_bitBoard.Context, _movesList, _zorbistHash);
+            var piece = new King(_bitBoard.Context, _movesList);
 
             // Act
             piece.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -209,7 +209,7 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             _bitBoard.SetupBoard(boardState);
             var hash = _bitBoard.Context.Hash;
 
-            var piece = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
+            var piece = new Pawn(_bitBoard.Context, _movesList);
 
             // Act
             piece.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -237,7 +237,7 @@ namespace Queene.Core.Tests.MoveGenerating.Hashing
             _bitBoard.SetupBoard(boardState);
             var hash = _bitBoard.Context.Hash;
 
-            var piece = new Pawn(_bitBoard.Context, _movesList, _zorbistHash);
+            var piece = new Pawn(_bitBoard.Context, _movesList);
 
             // Act
             piece.GenerateMoves(MoveGenerationTypeEnum.All);

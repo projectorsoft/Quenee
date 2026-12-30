@@ -35,7 +35,7 @@ namespace Queene.Core.Tests.MoveGenerating
             bitBoard.SetupBoard(boardState);
 
 
-            var king = new King(bitBoard.Context, _movesList, _zorbistHash);
+            var king = new King(bitBoard.Context, _movesList);
 
             // Act
             bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);
@@ -58,7 +58,7 @@ namespace Queene.Core.Tests.MoveGenerating
             bitBoard.SetupBoard(boardState);
 
 
-            var king = new King(bitBoard.Context, _movesList, _zorbistHash);
+            var king = new King(bitBoard.Context, _movesList);
 
             // Act
             bitBoard.SetupCheckingSquaresAndAttackers(bitBoard.Context.Player, king.Square);

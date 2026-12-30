@@ -1,5 +1,4 @@
 ﻿using Queene.Core.Enums;
-using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -16,9 +15,8 @@ namespace Queene.Core.MovesGenerating.Pieces
         public static readonly byte[] QueenSideDestinationSquare = [60, 4];
 
         public Rook(BoardContext bitBoardContext,
-            MovesList movesList,
-            ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, zorbistHash)
+            MovesList movesList)
+            : base(bitBoardContext, movesList)
         {
         }
 

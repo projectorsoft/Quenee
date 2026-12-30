@@ -1,6 +1,5 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Models;
-using Queene.Core.MovesGenerating.Hashing;
 using Queene.Core.Utils;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
@@ -30,9 +29,8 @@ namespace Queene.Core.MovesGenerating.Pieces
         private const ulong FileH = 0x0101010101010101;
 
         public King(BoardContext bitBoardContext,
-            MovesList movesList,
-            ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, zorbistHash)
+            MovesList movesList)
+            : base(bitBoardContext, movesList)
         {
         }
 

@@ -1,6 +1,5 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Magics;
-using Queene.Core.MovesGenerating.Hashing;
 using Queene.Core.Utils;
 using QueeneEngine.Helpers.Bitwise;
 
@@ -9,9 +8,8 @@ namespace Queene.Core.MovesGenerating.Pieces
     public abstract class Slider : PieceBase
     {
         public Slider(BoardContext bitBoardContext,
-            MovesList movesList,
-            ZorbistHash zorbistHash)
-            : base(bitBoardContext, movesList, zorbistHash)
+            MovesList movesList)
+            : base(bitBoardContext, movesList)
         {
         }
 

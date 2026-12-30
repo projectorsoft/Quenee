@@ -1,6 +1,5 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Models;
-using Queene.Core.MovesGenerating.Hashing;
 using QueeneEngine.Helpers.Bitwise;
 
 namespace Queene.Core.MovesGenerating.Pieces
@@ -11,15 +10,12 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         protected readonly BoardContext _bitBoardContext;
         protected readonly MovesList _movesList;
-        protected readonly ZorbistHash _zorbistHash;
 
         public PieceBase(BoardContext bitBoardContext,
-            MovesList movesList,
-            ZorbistHash zorbistHash)
+            MovesList movesList)
         {
             _bitBoardContext = bitBoardContext;
             _movesList = movesList;
-            _zorbistHash = zorbistHash;
         }
 
         /// <summary>

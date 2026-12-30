@@ -25,7 +25,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var bishop = new Bishop(_bitBoard.Context, _movesList, _zorbistHash);
+            var bishop = new Bishop(_bitBoard.Context, _movesList);
 
             // Act
             bishop.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -44,7 +44,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var bishop = new Bishop(_bitBoard.Context, _movesList, _zorbistHash);
+            var bishop = new Bishop(_bitBoard.Context, _movesList);
 
             // Act
             bishop.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
@@ -63,7 +63,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var bishop = new Bishop(_bitBoard.Context, _movesList, _zorbistHash);
+            var bishop = new Bishop(_bitBoard.Context, _movesList);
 
             // Act
             bishop.GenerateMoves(MoveGenerationTypeEnum.All);
@@ -82,7 +82,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
 
             _bitBoard.SetupBoard(boardState);
 
-            var bishop = new Bishop(_bitBoard.Context, _movesList, _zorbistHash);
+            var bishop = new Bishop(_bitBoard.Context, _movesList);
 
             // Act
             bishop.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);

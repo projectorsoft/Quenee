@@ -1,6 +1,7 @@
 ﻿using Queene.Core.Converters;
 using Queene.Core.Enums;
 using Queene.Core.Exceptions;
+using System;
 using System.Globalization;
 
 namespace Queene.Core.Fen
@@ -12,6 +13,9 @@ namespace Queene.Core.Fen
 		public const string FEN_ALLOWED_CASTLES_CHARACTERS = "KQkq";
 		public const string EMPTY_SECTION_CHARACTER = "-";
 
+		//used for the sections missing at the end of a fen: player, castling, en passant, half move, full move
+		private static readonly string[] DefaultSections = ["w", EMPTY_SECTION_CHARACTER, EMPTY_SECTION_CHARACTER, "0", "1"];
+
 		public static BoardState CreateBoardState(string fen)
 		{
 			var result = new BoardState(new BoardStateToFenConverter());
@@ -19,35 +23,30 @@ namespace Queene.Core.Fen
 			if (string.IsNullOrWhiteSpace(fen))
 				throw new FenValidationException("Invalid Fen string");
 
-			FenHelperValidator.Validate(fen);
+			var sections = AddMissingSections(fen);
 
-			var sections = fen.Split(" ");
+			FenHelperValidator.Validate(string.Join(" ", sections));
 
 			HandlePieces(sections[0], result);
 			HandlePlayer(sections[1], result);
 			HandleCastlingRights(sections[2], result);
 			HandleEnPassantSquare(sections[3], result);
 
-			if (sections.Length >= 5 && byte.TryParse(sections[4], out byte halfMoveNumber))
-				result.HalfMoveNumber = halfMoveNumber;
-
-			if (sections.Length >= 6 && byte.TryParse(sections[5], out byte fullMoveNumber))
-				result.FullMoveNumber = fullMoveNumber;
+			//both already checked by the validator
+			result.HalfMoveNumber = byte.Parse(sections[4], CultureInfo.InvariantCulture);
+			result.FullMoveNumber = byte.Parse(sections[5], CultureInfo.InvariantCulture);
 
 			return result;
 		}
 
-		private static string CheckAndAddNotRequiredSections(string fen)
+		private static string[] AddMissingSections(string fen)
 		{
-			var sections = fen.TrimEnd().Split(" ");
+			var sections = fen.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-			if (sections.Length == 4)
-				fen += "0 0";
-
-			if (sections.Length == 5)
-				fen += "0";
-
-			return fen;
+			//the pieces section has no default, so it is always the first one
+			return sections.Length > DefaultSections.Length
+				? sections
+				: [.. sections, .. DefaultSections[(sections.Length - 1)..]];
 		}
 
 		private static void HandleEnPassantSquare(string enPassanteSquarePart, BoardState result)
@@ -96,7 +95,7 @@ namespace Queene.Core.Fen
 
 		private static void HandlePlayer(string playerPart, BoardState result)
 		{
-			result.TurnToMove = playerPart == "w" ? PlayerEnum.White : PlayerEnum.Black;
+			result.TurnToMove = playerPart.Equals("w", StringComparison.OrdinalIgnoreCase) ? PlayerEnum.White : PlayerEnum.Black;
 		}
 
 		private static void HandlePieces(string piecesPart, BoardState result)

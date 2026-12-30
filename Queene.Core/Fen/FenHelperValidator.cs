@@ -15,8 +15,6 @@ namespace Queene.Core.Fen
 		public static readonly string InvalidPiecesSection = "Invalid pieces section";
 		public static readonly string InvalidCastlingSection = "Invalid castling section";
 
-		private static char _player;
-
 		public static void Validate(string fen)
 		{
 			if (string.IsNullOrWhiteSpace(fen))
@@ -30,7 +28,7 @@ namespace Queene.Core.Fen
 			VaidatePiecesSection(sections[0]);
 			ValidatePlayer(sections[1]);
 			ValidateCastleRights(sections[2]);
-			ValidateEnPassantSquare(sections[3]);
+			ValidateEnPassantSquare(sections[3], sections[1], sections[0]);
 
 			if (sections.Length >= 5)
 				ValidateMove(sections[4]);
@@ -39,52 +37,70 @@ namespace Queene.Core.Fen
 				ValidateMove(sections[5]);
 		}
 
-		private static void ValidateEnPassantSquare(string enPassantSection)
+		private static void ValidateEnPassantSquare(string enPassantSection, string playerSection, string piecesSection)
 		{
-			if (enPassantSection.Length > 2)
+			if (enPassantSection == FenHelper.EMPTY_SECTION_CHARACTER)
+				return;
+
+			//the opponent's pawn which moved two squares has passed the sixth rank when white is to move, the third when black is
+			var isWhiteToMove = playerSection.Equals("w", System.StringComparison.OrdinalIgnoreCase);
+			var rank = isWhiteToMove ? '6' : '3';
+
+			if (!BoardConsts.SQUARES_NAMES.Contains(enPassantSection.ToUpper(CultureInfo.InvariantCulture))
+				|| enPassantSection[1] != rank)
 				throw new FenValidationException(InvalidEnpassantSection);
 
-			if (enPassantSection.Length == 1 && enPassantSection[0] != '-')
+			//the pawn has moved from its initial rank over the en passant square, so both of them are empty
+			var file = char.ToLowerInvariant(enPassantSection[0]) - 'a';
+			var (startRank, pawnRank, pawn) = isWhiteToMove ? (7, 5, 'p') : (2, 4, 'P');
+
+			if (PieceAt(piecesSection, file, pawnRank) != pawn
+				|| PieceAt(piecesSection, file, rank - '0') != null
+				|| PieceAt(piecesSection, file, startRank) != null)
 				throw new FenValidationException(InvalidEnpassantSection);
+		}
 
-			if (enPassantSection.Length == 2 && !BoardConsts.SQUARES_NAMES.Contains(enPassantSection.ToUpper(CultureInfo.InvariantCulture)))
-				throw new FenValidationException(InvalidEnpassantSection);
+		/// <summary>
+		/// Piece on the square of an already validated pieces section, null when it is empty
+		/// </summary>
+		/// <param name="piecesSection">Pieces section of fen</param>
+		/// <param name="file">File from 0 (a) to 7 (h)</param>
+		/// <param name="rank">Rank from 1 to 8</param>
+		private static char? PieceAt(string piecesSection, int file, int rank)
+		{
+			//ranks are listed from the eighth to the first one
+			var current = 0;
 
-			//if (enPassantSection[0] != '-')
-			//{
-			//	if (_player == 'w' && !BoardConsts.SQUARES_NAMES.Where(s => s[1] == '6').Contains(enPassantSection.ToUpper()))
-			//		throw new FenValidationException(InvalidEnpassantSection);
+			foreach (var c in piecesSection.Split('/')[8 - rank])
+			{
+				var width = char.IsDigit(c) ? c - '0' : 1;
 
-			//	if (_player == 'b' && !BoardConsts.SQUARES_NAMES.Where(s => s[1] == '3').Contains(enPassantSection.ToUpper()))
-			//		throw new FenValidationException(InvalidEnpassantSection);
-			//}
+				if (file < current + width)
+					return char.IsDigit(c) ? null : c;
+
+				current += width;
+			}
+
+			return null;
 		}
 
 		private static void ValidateCastleRights(string castlesSection)
 		{
-			if (castlesSection.Length > 4)
+			if (castlesSection == FenHelper.EMPTY_SECTION_CHARACTER)
+				return;
+
+			//only K, Q, k and q, each at most once
+			var isValid = castlesSection.All(c => FenHelper.FEN_ALLOWED_CASTLES_CHARACTERS.Contains(c, System.StringComparison.Ordinal))
+				&& castlesSection.Distinct().Count() == castlesSection.Length;
+
+			if (!isValid)
 				throw new FenValidationException(InvalidCastlingSection);
-
-			if (castlesSection.Contains('-', System.StringComparison.InvariantCultureIgnoreCase) && castlesSection.Length != 1)
-				throw new FenValidationException(InvalidCastlingSection);
-
-			var result = true;
-
-			foreach (var section in castlesSection)
-			{
-				result &= FenHelper.FEN_ALLOWED_CASTLES_CHARACTERS.Contains(section, System.StringComparison.InvariantCultureIgnoreCase);
-			}
-
-			//if (!result)
-			//	throw new FenValidationException(InvalidCastlingSection);
 		}
 
 		private static void ValidatePlayer(string playerSection)
 		{
 			if (playerSection.Length != 1 || !"wb".Contains(playerSection, System.StringComparison.InvariantCultureIgnoreCase))
 				throw new FenValidationException(InvalidPlayerSection);
-
-			_player = playerSection.ToLower(CultureInfo.InvariantCulture)[0];
 		}
 
 		private static void VaidatePiecesSection(string piecesSection)
@@ -135,7 +151,7 @@ namespace Queene.Core.Fen
 		private static void ValidateMove(string moveSection)
 		{
 			if (!byte.TryParse(moveSection, out _))
-				throw new FenValidationException(string.Format(CultureInfo.InvariantCulture, InvalidMoveSection, nameof(moveSection)));
+				throw new FenValidationException(string.Format(CultureInfo.InvariantCulture, InvalidMoveSection, moveSection));
 		}
 	}
 }

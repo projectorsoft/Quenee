@@ -117,7 +117,7 @@ namespace Queene.Core.Converters
 
 		private string ConvertEnPassante()
         {
-			return _boardState.EnPassant;
+			return _boardState.EnPassant ?? FenHelper.EMPTY_SECTION_CHARACTER;
         }
 	}
 }

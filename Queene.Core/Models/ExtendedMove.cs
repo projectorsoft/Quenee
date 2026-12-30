@@ -33,6 +33,11 @@ namespace Queene.Core.Models
         /// </summary>
         public byte PreviousCastlingRights { get; private set; }
 
+        /// <summary>
+        /// Half move number before the move, restored on unmake
+        /// </summary>
+        public byte PreviousHalfMoveNumber { get; private set; }
+
         public byte? EnPassanteSquare { get; set; }
 
         /// <summary>
@@ -70,6 +75,7 @@ namespace Queene.Core.Models
             EnPassanteSquare = context.EnPassantSquare;
             PreviousHash = context.Hash;
             PreviousCastlingRights = context.CastlingRights;
+            PreviousHalfMoveNumber = context.HalfMoveNumber;
         }
 
         public bool IsPawnDoubleMove()

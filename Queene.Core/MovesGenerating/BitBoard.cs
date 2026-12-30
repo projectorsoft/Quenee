@@ -57,6 +57,8 @@ namespace Queene.Core.MovesGenerating
 				_context.EnPassantSquare = null;
 
 			_context.Player.Set(state.TurnToMove);
+			_context.HalfMoveNumber = state.HalfMoveNumber;
+			_context.FullMoveNumber = state.FullMoveNumber;
 
 			UpdateAllPiecesMasks();
 			UpdateBoardState();

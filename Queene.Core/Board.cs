@@ -112,12 +112,25 @@ namespace Queene.Core
             if (newEnPassant.HasValue)
                 _bitBoard.Context.Hash ^= _zorbistHash.EnPassantKey(_bitBoard.Context.Player.Current, newEnPassant.Value);
 
+            //half moves are counted since the last capture or pawn move, full moves after black moved
+            if (extMove.IsCapture || extMove.PieceType == PieceTypeEnum.Pawn)
+                _bitBoard.Context.HalfMoveNumber = 0;
+            else
+                _bitBoard.Context.HalfMoveNumber++;
+
+            if (oldPlayer == Player.Black)
+                _bitBoard.Context.FullMoveNumber++;
+
             return extMove;
         }
 
         public void UnmakeMove(ExtendedMove extMove)
         {
             _bitBoard.Context.Player.Change();
+            _bitBoard.Context.HalfMoveNumber = extMove.PreviousHalfMoveNumber;
+
+            if (_bitBoard.Context.Player.Current == Player.Black)
+                _bitBoard.Context.FullMoveNumber--;
 
             //restores the hash and castling rights saved in the move
             _bitBoard.UnmakeMove(ref extMove);

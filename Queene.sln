@@ -22,6 +22,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{3E86BF2B
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Queene.MagicsGenertor", "Tools\Queene.MagicsGenertor\Queene.MagicsGenertor.csproj", "{099820F6-9D88-41F3-973F-56E292A9D655}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Queene.ChessUI", "Queene.ChessUI\Queene.ChessUI.csproj", "{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -62,6 +64,14 @@ Global
 		{099820F6-9D88-41F3-973F-56E292A9D655}.Release|Any CPU.Build.0 = Release|Any CPU
 		{099820F6-9D88-41F3-973F-56E292A9D655}.Release|x64.ActiveCfg = Release|Any CPU
 		{099820F6-9D88-41F3-973F-56E292A9D655}.Release|x64.Build.0 = Release|Any CPU
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Debug|x64.ActiveCfg = Debug|x64
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Debug|x64.Build.0 = Debug|x64
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Release|x64.ActiveCfg = Release|x64
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -72,6 +82,7 @@ Global
 		{B0A2F769-573A-4B33-B162-F3055B7577E5} = {8A94443E-C7A7-47EF-B96D-DAF0578F2FBE}
 		{3E86BF2B-390C-43A8-B9B2-61FAEF454AD7} = {94C5DBF7-A536-4AFC-B8B6-2CC8D8F84A65}
 		{099820F6-9D88-41F3-973F-56E292A9D655} = {3E86BF2B-390C-43A8-B9B2-61FAEF454AD7}
+		{1EF7B07E-2EC7-E57D-56FD-4CD2BCB8677D} = {94C5DBF7-A536-4AFC-B8B6-2CC8D8F84A65}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {AF75A4D5-2B95-474C-B501-85EC0EE07890}

@@ -1,6 +1,7 @@
 ﻿using Queene.Core.Consts;
 using Queene.Core.Converters;
 using Queene.Core.Enums;
+using Queene.Core.Engine.Search.Evaluation;
 using Queene.Core.Fen;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating;
@@ -20,6 +21,15 @@ namespace Queene.Core
         private readonly ZorbistHash _zorbistHash;
 
         public BoardContext BoardContext => _bitBoard.Context;
+
+        public bool IsInCheck
+        {
+            get
+            {
+                RefreshCheckStatus();
+                return _bitBoard.Context.IsCheck;
+            }
+        }
 
         public Board(IBitBoardContextConverter bitBoardContextConverter,
             ZorbistHash zorbistHash)
@@ -47,33 +57,45 @@ namespace Queene.Core
 
         public Move[] GenerateMoves(MoveGenerationTypeEnum generationType = MoveGenerationTypeEnum.All)
         {
-            var ctx = _bitBoard.Context;
-            var movesList = _movesList;
+            GenerateMovesCore(generationType);
+            return _movesList.Get();
+        }
 
-            movesList.Clear();
-            ctx.SetOpponnentSliders();
+        public Move[] GenerateMoves(Move[] buffer, out int moveCount,
+            MoveGenerationTypeEnum generationType = MoveGenerationTypeEnum.All)
+        {
+            GenerateMovesCore(generationType);
+            return _movesList.CopyTo(buffer, out moveCount);
+        }
+
+        private void GenerateMovesCore(MoveGenerationTypeEnum generationType)
+        {
+            var ctx = _bitBoard.Context;
+            _movesList.Clear();
+            RefreshCheckStatus();
 
             var king = (King)_pieces[(byte)PieceTypeEnum.King];
-
-            _bitBoard.SetupCheckingSquaresAndAttackers(ctx.Player, king.Square);
-
             king.GenerateMoves(generationType);
 
             var attackers = ctx.Attackers;
-            bool doubleCheck = attackers != 0 && BitOperations.PopCount(attackers) > 1;
+            var doubleCheck = attackers != 0 && BitOperations.PopCount(attackers) > 1;
+            if (doubleCheck)
+                return;
 
-            if (!doubleCheck)
-            {
-                _bitBoard.SetupPinnedPiecesAndPinners(ctx.Player, king.Square);
+            _bitBoard.SetupPinnedPiecesAndPinners(ctx.Player, king.Square);
+            _pieces[(byte)PieceTypeEnum.Pawn].GenerateMoves(generationType);
+            _pieces[(byte)PieceTypeEnum.Rook].GenerateMoves(generationType);
+            _pieces[(byte)PieceTypeEnum.Knight].GenerateMoves(generationType);
+            _pieces[(byte)PieceTypeEnum.Bishop].GenerateMoves(generationType);
+            _pieces[(byte)PieceTypeEnum.Queen].GenerateMoves(generationType);
+        }
 
-                _pieces[(byte)PieceTypeEnum.Pawn].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Rook].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Knight].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Bishop].GenerateMoves(generationType);
-                _pieces[(byte)PieceTypeEnum.Queen].GenerateMoves(generationType);
-            }
-
-            return movesList.Get();
+        private void RefreshCheckStatus()
+        {
+            var ctx = _bitBoard.Context;
+            ctx.SetOpponnentSliders();
+            var king = (King)_pieces[(byte)PieceTypeEnum.King];
+            _bitBoard.SetupCheckingSquaresAndAttackers(ctx.Player, king.Square);
         }
 
         public ExtendedMove MakeMove(Move move)
@@ -84,6 +106,9 @@ namespace Queene.Core
             var oldEnPassant = _bitBoard.Context.EnPassantSquare;
 
             _pieces[(byte)extMove.PieceType].MakeMove(ref extMove);
+            Evaluation.ApplyMove(_bitBoard.Context, extMove, false);
+            if (ChangesPawnStructure(extMove))
+                Evaluation.RecalculatePawnStructure(_bitBoard.Context);
 
             if (oldEnPassant.HasValue)
             {
@@ -95,7 +120,7 @@ namespace Queene.Core
             if (newEnPassant.HasValue)
             {
                 var idx = BoardConsts.FILE_FROM_SQUARE[newEnPassant.Value];
-                _bitBoard.Context.Hash ^= _zorbistHash.EnPassante[oldPlayer][idx];
+                _bitBoard.Context.Hash ^= _zorbistHash.EnPassante[_bitBoard.Context.Player.Oponnent][idx];
             }
 
             _bitBoard.Context.Hash ^= _zorbistHash.Player[oldPlayer];
@@ -119,6 +144,8 @@ namespace Queene.Core
             _bitBoard.Context.Player.Change();
             _bitBoard.Context.Hash ^= _zorbistHash.Player[_bitBoard.Context.Player.Current];
 
+            Evaluation.ApplyMove(_bitBoard.Context, extMove, true);
+
             if (extMove.EnPassanteSquare.HasValue)
             {
                 var idx = BoardConsts.FILE_FROM_SQUARE[extMove.EnPassanteSquare.Value];
@@ -126,6 +153,13 @@ namespace Queene.Core
             }
 
             _pieces[(byte)extMove.PieceType].UnmakeMove(ref extMove);
+            if (ChangesPawnStructure(extMove))
+                Evaluation.RecalculatePawnStructure(_bitBoard.Context);
+        }
+
+        private static bool ChangesPawnStructure(ExtendedMove move)
+        {
+            return move.PieceType == PieceTypeEnum.Pawn || move.Captured == PieceTypeEnum.Pawn;
         }
 
         public string GetFen()

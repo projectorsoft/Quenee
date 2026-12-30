@@ -32,15 +32,28 @@ namespace Queene.Core.MovesGenerating
 
 		public Move[] Get()
 		{
-            if (_count == 0)
-                return Array.Empty<Move>();
+			if (_count == 0)
+				return Array.Empty<Move>();
 
-            if (_count == _moves.Length)
-                return _moves;
+			if (_count == _moves.Length)
+				return _moves;
 
-            Span<Move> span = new Span<Move>(_moves);
+			Span<Move> span = new Span<Move>(_moves);
 
-            return span.Slice(0, _count).ToArray();
+			return span.Slice(0, _count).ToArray();
+		}
+
+		public Move[] CopyTo(Move[] buffer, out int count)
+		{
+			count = _count;
+			if (count == 0)
+				return buffer;
+
+			if (buffer.Length < count)
+				buffer = new Move[count];
+
+			Array.Copy(_moves, buffer, count);
+			return buffer;
 		}
 
         public void RemoveAtIndex(int index)

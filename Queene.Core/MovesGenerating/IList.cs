@@ -9,6 +9,7 @@
         void SetAtIndex(int index, T value);
         T GetAtIndex(int index);
         T[] Get();
+        T[] CopyTo(T[] buffer, out int count);
         void Clear();
     }
 }

@@ -1,6 +1,7 @@
 ﻿using Queene.Core.Consts;
 using Queene.Core.Converters;
 using Queene.Core.Enums;
+using Queene.Core.Engine.Search.Evaluation;
 using Queene.Core.Fen;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
@@ -63,6 +64,7 @@ namespace Queene.Core.MovesGenerating
 
             _context.SetOpponnentSliders();
 			_context.InitPiecesList();
+			Evaluation.Initialize(_context);
 
 			var kingSquare = _context.PieceTypeList[_context.Player.Current][(byte)PieceTypeEnum.King].GetAtIndex(0);
 

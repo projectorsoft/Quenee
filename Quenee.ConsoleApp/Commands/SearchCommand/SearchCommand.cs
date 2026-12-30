@@ -36,7 +36,7 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
             var stopwatch = new Stopwatch();
             stopwatch.Start();
 
-            var bestMove = search.RunInParallel(request.Ply);
+            var bestMove = search.RunRootSearch(request.Ply);
 
             stopwatch.Stop();
 

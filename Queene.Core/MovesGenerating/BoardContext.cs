@@ -34,6 +34,11 @@ namespace Queene.Core.MovesGenerating
 		public ulong OpponentRooksAndQueens { get; private set; }
 		public ulong OpponentBishopsAndQueens { get; private set; }
 		public ulong Hash {  get; set; }
+		public int OpeningEvaluation { get; set; }
+		public int EndgameEvaluation { get; set; }
+		public int GamePhase { get; set; }
+		public int OpeningPawnStructureEvaluation { get; set; }
+		public int EndgamePawnStructureEvaluation { get; set; }
 
 
 		private readonly IBitBoardContextConverter _bitBoardContextConverter;

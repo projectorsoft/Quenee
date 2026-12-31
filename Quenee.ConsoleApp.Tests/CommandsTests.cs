@@ -2,6 +2,7 @@ using FluentAssertions;
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Quenee.ConsoleApp.Tests
@@ -118,6 +119,7 @@ namespace Quenee.ConsoleApp.Tests
 
             output.Should().Contain("A1-A8: 999999 -> ");
             output.Should().Contain("Best move: A1A8");
+            output.Should().MatchRegex(@"Moves count: [\d,]+ in \d+ ms");
             Game.GetFen().Should().Be(MateInOne);
         }
 
@@ -138,6 +140,33 @@ namespace Quenee.ConsoleApp.Tests
         public void ShouldRequirePositiveDepth(string commandLine)
         {
             Output(commandLine).Trim().Should().Be("Depth must be at least 1");
+        }
+
+        [Theory(DisplayName = "Should turn off transposition table of search")]
+        [InlineData("search 7 0")]
+        [InlineData("search -p 7 -t 0")]
+        [InlineData("search --ply 7 --use-table 0")]
+        public void ShouldSearchWithoutTable(string commandLine)
+        {
+            //king and pawn endings repeat a lot, so the table saves many positions
+            Execute("position '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1'");
+
+            var withTable = MovesCount(Output("search 7"));
+            var output = Output(commandLine);
+
+            output.Should().Contain("Searching for the best move without a transposition table...");
+            MovesCount(output).Should().BeGreaterThan(withTable);
+        }
+
+        private static long MovesCount(string output) =>
+            long.Parse(Regex.Match(output, @"Moves count: ([\d,]+)").Groups[1].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
+
+
+        [InlineData("search 1", "Moves count: 20 in ")] //no captures after any first move
+        [InlineData("search 4", @"Moves count: \d{1,3}(,\d{3})+ in ")]
+        public void ShouldPrintMovesCount(string commandLine, string expected)
+        {
+            Output(commandLine).Should().MatchRegex(expected);
         }
 
         [Fact(DisplayName = "Should search one half move")]

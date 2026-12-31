@@ -5,6 +5,7 @@ using Quenee.ConsoleApp.Commands.Abstract;
 using Quenee.ConsoleApp.Commands.PerftCommand;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace Quenee.ConsoleApp.Commands.SearchCommand
 {
@@ -19,7 +20,9 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
 
         public List<CommandParameterBase> Params => [
                 new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0, alias: "p",
-                    description: "Number of half moves to search", valueName: "DEPTH")
+                    description: "Number of half moves to search", valueName: "DEPTH"),
+                new CommandParameter<int>(nameof(SearchCommandRequest.UseTable), 1, required: false, alias: "t",
+                    description: "0 to search without a transposition table (default: 1)", valueName: "0|1")
             ];
 
         public SearchCommand(IQueeneGame game,
@@ -37,7 +40,7 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
                 return new SearchCommandResponse();
             }
 
-            _logger.Log(LogLevel.Information, $"Searching for the best move... \r\n");
+            _logger.Log(LogLevel.Information, $"Searching for the best move{(request.UseTable == 0 ? " without a transposition table" : "")}... \r\n");
 
             var search = new ParallelSearch(_game);
             search.OnPrintResults += PrintMoves;
@@ -45,21 +48,22 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
             var stopwatch = new Stopwatch();
             stopwatch.Start();
 
-            var bestMove = search.RunInParallel(request.Ply);
+            var bestMove = search.RunInParallel(request.Ply, request.UseTable != 0);
 
             stopwatch.Stop();
 
-            //_logger.Log(LogLevel.Information, $"Moves count: {search.Stats.NodesSearched} in {stopwatch.ElapsedMilliseconds} ms");
             //moves have just been generated for this position, so the check flag is its own
             var result = bestMove.HasValue
                 ? $"Best move: {bestMove}"
                 : $"No legal moves: {(_game.Context.IsCheck ? "checkmate" : "stalemate")}";
 
             _logger.Log(LogLevel.Information, $"{result} \r\n");
+            var movesCount = search.NodesSearched.ToString("N0", CultureInfo.InvariantCulture);
+            _logger.Log(LogLevel.Information, $"Moves count: {movesCount} in {stopwatch.ElapsedMilliseconds} ms \r\n\r\n");
 
             return new SearchCommandResponse
             {
-                //NodesCount = search.Stats.NodesSearched,
+                NodesCount = search.NodesSearched,
                 TotalTimeInMs = stopwatch.ElapsedMilliseconds
             };
         }

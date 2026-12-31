@@ -12,10 +12,14 @@ namespace Queene.Core.Engine.Search
         private const int EvasionPlies = 1;
 
         private readonly Board _board;
+        private readonly SearchStats _stats;
 
-        public QuiescenceSearch(Board board)
+        /// <param name="board">Position to search</param>
+        /// <param name="stats">Optional, counts the searched positions</param>
+        public QuiescenceSearch(Board board, SearchStats stats = null)
         {
             _board = board;
+            _stats = stats ?? new SearchStats();
         }
 
         /// <summary>
@@ -28,6 +32,8 @@ namespace Queene.Core.Engine.Search
 
         private (int, List<ExtendedMove>) Search(int alpha, int beta, int ply, int quiescencePly)
         {
+            _stats.NodesSearched++;
+
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
             int count = _board.GenerateMoves(moves, MoveGenerationTypeEnum.OnlyCaptures);
 

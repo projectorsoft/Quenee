@@ -138,6 +138,42 @@ namespace Queene.Core.Tests.Engine
             Assert.Equal((default(Move), default(Move)), killers.Get(2));
         }
 
+        [Fact(DisplayName = "Should order other quiet moves by history, after killer moves")]
+        public void ShouldOrderByHistory()
+        {
+            var board = CreateBoard("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1");
+            var moves = board.GenerateMoves();
+            Move Find(string name) => moves.First(m => m.ToString() == name);
+            var player = board.BoardContext.Player.Current;
+            var history = new HistoryTable();
+            history.Add(player, Find("D1-D2"), 2);
+            history.Add(player, Find("D1-C2"), 5);
+            history.Add(player, Find("E4-D5"), 9); //captures keep their own order
+
+            var scores = new int[moves.Length];
+            MoveOrdering.ScoreMoves(board.BoardContext, moves, scores, killers: (Find("E1-F2"), default), history: history);
+            var ordered = Enumerable.Range(0, moves.Length).Select(i => MoveOrdering.PickBest(moves, scores, i).ToString()).ToList();
+
+            ordered.Take(7).Should().Equal("E4-D5", "C3-D5", "D1-D5", "D1-H5", "E1-F2", "D1-C2", "D1-D2");
+        }
+
+        [Fact(DisplayName = "Should add squared depth to history of the player and halve all scores at the limit")]
+        public void ShouldKeepHistory()
+        {
+            var history = new HistoryTable();
+            var move = new Move(1, 2, MoveTypeEnum.Move);
+            var other = new Move(3, 4, MoveTypeEnum.Move);
+
+            history.Add(0, move, 3);
+            history.Add(0, move, 4);
+            history.Get(0, move).Should().Be(25);
+            history.Get(1, move).Should().Be(0);
+
+            history.Add(0, other, 1024); //1024 * 1024 is above the limit
+            history.Get(0, other).Should().Be(1024 * 1024 / 2);
+            history.Get(0, move).Should().Be(12);
+        }
+
         [Theory(DisplayName = "Should not change the result of quiescence search")]
         [InlineData("4k3/8/8/3q4/4P3/2N5/8/3QK2r w - - 0 1")]
         [InlineData("4k3/8/2p5/3p4/2B1N3/8/8/3RK3 w - - 0 1")]

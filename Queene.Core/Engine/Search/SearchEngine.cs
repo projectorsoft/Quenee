@@ -18,6 +18,7 @@ namespace Queene.Core.Engine.Search
         private readonly int _initialDepth;
         private readonly TranspositionTable _table;
         private readonly KillerMoves _killers;
+        private readonly HistoryTable _history = new();
 
         public SearchStats Stats { get; } = new SearchStats();
 
@@ -79,7 +80,7 @@ namespace Queene.Core.Engine.Search
             }
 
             Span<int> scores = stackalloc int[count];
-            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, hashMove, _killers.Get(ply));
+            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, hashMove, _killers.Get(ply), _history);
 
             List<ExtendedMove> pv = [];
             int bestScore = -Infinity;
@@ -109,7 +110,10 @@ namespace Queene.Core.Engine.Search
                 {
                     //captures and promotions are already searched early
                     if (MoveOrdering.Score(_board.BoardContext, move) == 0)
+                    {
                         _killers.Add(ply, move);
+                        _history.Add(_board.BoardContext.Player.Current, move, depth);
+                    }
 
                     Store(hash, beta, depth, ply, BoundType.Lower, move);
                     return (beta, pv); //cut off

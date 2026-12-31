@@ -18,7 +18,7 @@ namespace Queene.Core.Engine.Search
         //greater than any attacker rank, so the victim always decides first
         private const int VictimWeight = 8;
 
-        //bands of the search order, quiet moves which are not killers keep their own score
+        //bands of the search order, quiet moves which are not killers are ordered by their history
         private const int HashMoveScore = 3_000_000;
         private const int CaptureScore = 2_000_000; //also queen promotions, MVV-LVA is added
         private const int KillerScore = 1_000_000;
@@ -55,8 +55,10 @@ namespace Queene.Core.Engine.Search
         /// as the table may hold a colliding position.
         /// </param>
         /// <param name="killers">Quiet moves searched after captures, the first one before the second</param>
+        /// <param name="history">Optional, orders the other quiet moves</param>
         public static void ScoreMoves(BoardContext context, ReadOnlySpan<Move> moves, Span<int> scores,
-            Move hashMove = default, (Move First, Move Second) killers = default)
+            Move hashMove = default, (Move First, Move Second) killers = default,
+            HistoryTable history = null)
         {
             for (int i = 0; i < moves.Length; i++)
             {
@@ -76,6 +78,8 @@ namespace Queene.Core.Engine.Search
                     score = KillerScore + 1;
                 else if (score == 0 && move == killers.Second)
                     score = KillerScore;
+                else if (score == 0 && history != null)
+                    score = history.Get(context.Player.Current, move);
 
                 scores[i] = score;
             }

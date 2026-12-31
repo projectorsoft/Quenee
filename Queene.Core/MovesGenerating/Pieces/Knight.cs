@@ -7,7 +7,7 @@ namespace Queene.Core.MovesGenerating.Pieces
     public sealed class Knight : PieceBase
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.Knight;
-        public const int Value = 300;
+        public const int Value = 320;
 
         public Knight(BoardContext bitBoardContext,
             MovesList movesList)

@@ -121,6 +121,31 @@ namespace Quenee.ConsoleApp.Tests
             Game.GetFen().Should().Be(MateInOne);
         }
 
+        [Theory(DisplayName = "Should report that there is no legal move")]
+        [InlineData("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", "checkmate")]
+        [InlineData("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", "stalemate")]
+        public void ShouldReportNoLegalMoves(string fen, string reason)
+        {
+            Execute($"position '{fen}'");
+
+            Output("search 3").Should().Contain($"No legal moves: {reason}").And.NotContain("Best move");
+        }
+
+        [Theory(DisplayName = "Should require depth of at least one")]
+        [InlineData("search 0")]
+        [InlineData("search -p 0")]
+        [InlineData("search -p -2")]
+        public void ShouldRequirePositiveDepth(string commandLine)
+        {
+            Output(commandLine).Trim().Should().Be("Depth must be at least 1");
+        }
+
+        [Fact(DisplayName = "Should search one half move")]
+        public void ShouldSearchOneHalfMove()
+        {
+            Output("search 1").Should().Contain("Best move: ");
+        }
+
         [Fact(DisplayName = "Should show help of every command")]
         public void ShouldPrintHelpOfAllCommands()
         {

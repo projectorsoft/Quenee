@@ -13,9 +13,17 @@ namespace Queene.Core.Engine.Search
         public delegate void PrintResults(string move, long count, string pv);
         public event PrintResults OnPrintResults;
 
-        public ExtendedMove RunInParallel(int depth)
+        /// <param name="depth">Number of half moves to search, at least one</param>
+        /// <returns>Best move, null when there is no legal move</returns>
+        public ExtendedMove? RunInParallel(int depth)
         {
+            ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1);
+
             var moves = _game.GenerateMoves();
+
+            if (moves.Length == 0)
+                return null;
+
 
             long count = 0;
             var fen = _game.GetFen();

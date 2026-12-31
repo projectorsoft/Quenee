@@ -31,6 +31,12 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
 
         public SearchCommandResponse Execute(SearchCommandRequest request)
         {
+            if (request.Ply < 1)
+            {
+                _logger.Log(LogLevel.Information, $"Depth must be at least 1 \r\n");
+                return new SearchCommandResponse();
+            }
+
             _logger.Log(LogLevel.Information, $"Searching for the best move... \r\n");
 
             var search = new ParallelSearch(_game);
@@ -44,7 +50,12 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
             stopwatch.Stop();
 
             //_logger.Log(LogLevel.Information, $"Moves count: {search.Stats.NodesSearched} in {stopwatch.ElapsedMilliseconds} ms");
-            _logger.Log(LogLevel.Information, $"Best move: {bestMove} \r\n");
+            //moves have just been generated for this position, so the check flag is its own
+            var result = bestMove.HasValue
+                ? $"Best move: {bestMove}"
+                : $"No legal moves: {(_game.Context.IsCheck ? "checkmate" : "stalemate")}";
+
+            _logger.Log(LogLevel.Information, $"{result} \r\n");
 
             return new SearchCommandResponse
             {

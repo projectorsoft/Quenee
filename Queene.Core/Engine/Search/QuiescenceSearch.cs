@@ -1,4 +1,4 @@
-﻿using Queene.Core.Consts;
+using Queene.Core.Consts;
 using Queene.Core.Enums;
 using Queene.Core.Models;
 using System;
@@ -8,6 +8,9 @@ namespace Queene.Core.Engine.Search
 {
     public class QuiescenceSearch
     {
+        //plies of quiescence in which every evasion of a check is searched, the cost grows very fast with it
+        private const int EvasionPlies = 1;
+
         private readonly Board _board;
 
         public QuiescenceSearch(Board board)
@@ -15,20 +18,43 @@ namespace Queene.Core.Engine.Search
             _board = board;
         }
 
-        public (int, List<ExtendedMove>) Run(int alpha, int beta)
+        /// <summary>
+        /// Searches captures until the position is quiet. Mate and stalemate are detected in every position.
+        /// </summary>
+        /// <param name="alpha">Lower bound</param>
+        /// <param name="beta">Upper bound</param>
+        /// <param name="ply">Distance from the root, a shorter mate has a better score</param>
+        public (int, List<ExtendedMove>) Run(int alpha, int beta, int ply = 0) => Search(alpha, beta, ply, 0);
+
+        private (int, List<ExtendedMove>) Search(int alpha, int beta, int ply, int quiescencePly)
         {
-            var eval = Evaluation.Evaluation.Evaluate(_board.BoardContext);
-
-            int bestScore = eval;
-
-            if (eval >= beta)
-                return (bestScore, []);
-
-            if (eval > alpha)
-                alpha = bestScore;
-
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
             int count = _board.GenerateMoves(moves, MoveGenerationTypeEnum.OnlyCaptures);
+
+            //known only after moves of this position have been generated
+            bool isCheck = _board.BoardContext.IsCheck;
+            bool searchEvasions = isCheck && quiescencePly < EvasionPlies;
+
+            if (searchEvasions)
+                count = _board.GenerateMoves(moves);
+
+            //without a capture or an evasion to search, the other moves are only counted
+            if (count == 0 && (searchEvasions || _board.CountMoves() == 0))
+                return (isCheck ? -(SearchEngine.Infinity - ply) : 0, []);
+
+            int bestScore = -SearchEngine.Infinity;
+
+            //the side to move may stop capturing, but while evasions are searched it can not ignore the check
+            if (!searchEvasions)
+            {
+                bestScore = Evaluation.Evaluation.Evaluate(_board.BoardContext);
+
+                if (bestScore >= beta)
+                    return (bestScore, []);
+
+                if (bestScore > alpha)
+                    alpha = bestScore;
+            }
 
             List<ExtendedMove> pv = [];
 
@@ -36,7 +62,7 @@ namespace Queene.Core.Engine.Search
             {
                 var extMove = _board.MakeMove(moves[i]);
 
-                var (currentScore, currentPv) = Run(-beta, -alpha);
+                var (currentScore, currentPv) = Search(-beta, -alpha, ply + 1, quiescencePly + 1);
                 var score = -currentScore;
 
                 _board.UnmakeMove(extMove);

@@ -26,7 +26,7 @@ namespace Queene.Core.Engine.Search
         public (int, List<ExtendedMove>) Run(int alpha, int beta, int depth)
         {
             if (depth == 0)
-                return _quiescenceSearch.Run(alpha, beta);
+                return _quiescenceSearch.Run(alpha, beta, _initialDepth);
 
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
             int count = _board.GenerateMoves(moves);

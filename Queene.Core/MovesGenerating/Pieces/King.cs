@@ -9,7 +9,7 @@ namespace Queene.Core.MovesGenerating.Pieces
     public sealed class King : PieceBase
     {
         public override PieceTypeEnum PieceType => PieceTypeEnum.King;
-        public const int Value = 200;
+        public const int Value = 20000;
 
         public byte Square => _bitBoardContext.KingSquare(_bitBoardContext.Player.Current);
 

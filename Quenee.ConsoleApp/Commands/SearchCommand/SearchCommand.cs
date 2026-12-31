@@ -68,9 +68,10 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
             };
         }
 
-        private void PrintMoves(string move, long count, string pv)
+        private void PrintMoves(string move, long score, string pv, bool isUpperBound)
         {
-            _logger.Log(LogLevel.Information, $"{move}: {count} -> {pv} \r\n");
+            var result = isUpperBound ? $"<= {score}" : $"{score} -> {pv}";
+            _logger.Log(LogLevel.Information, $"{move}: {result} \r\n");
         }
     }
 }

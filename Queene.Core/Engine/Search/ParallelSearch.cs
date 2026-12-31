@@ -1,16 +1,29 @@
-﻿using Queene.Core.Models;
+using Queene.Core.Models;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Queene.Core.Engine.Search
 {
+    /// <summary>
+    /// Searches the root moves in parallel, one depth after another. The best move of the previous depth
+    /// is searched first and alone, the others only have to show whether they are at least as good.
+    /// </summary>
     public class ParallelSearch(IQueeneGame game)
     {
         private readonly IQueeneGame _game = game;
 
-        public delegate void PrintResults(string move, long count, string pv);
+        /// <param name="move">Root move</param>
+        /// <param name="score">Score of the move, or a value it can not exceed</param>
+        /// <param name="pv">Moves expected after the root move, empty for an upper bound</param>
+        /// <param name="isUpperBound">The move is worse than the best one and its exact score is not known</param>
+        public delegate void PrintResults(string move, long score, string pv, bool isUpperBound);
+
+        /// <summary>
+        /// Raised for every root move of the last depth, from the thread which finished it
+        /// </summary>
         public event PrintResults OnPrintResults;
 
         /// <summary>
@@ -18,8 +31,10 @@ namespace Queene.Core.Engine.Search
         /// </summary>
         public long NodesSearched { get; private set; }
 
+        private readonly record struct RootResult(ExtendedMove Move, int Score, bool IsExact);
 
         /// <param name="depth">Number of half moves to search, at least one</param>
+        /// <param name="useTranspositionTable">Share results of searched positions between threads and depths</param>
         /// <returns>Best move, null when there is no legal move</returns>
         public ExtendedMove? RunInParallel(int depth, bool useTranspositionTable = true)
         {
@@ -32,36 +47,86 @@ namespace Queene.Core.Engine.Search
             if (moves.Length == 0)
                 return null;
 
-
-            long count = 0;
-            var fen = _game.GetFen();
-
-            ExtendedMove[] extMoves = new ExtendedMove[moves.Length];
-
-            //shared by all root moves
+            //cloned one by one, as reading the position of the game is not thread safe
+            var boards = Enumerable.Range(0, Math.Min(Environment.ProcessorCount, moves.Length))
+                .Select(_ => _game.CloneBoard())
+                .ToArray();
             var table = useTranspositionTable ? new TranspositionTable() : null;
 
-            var result = Parallel.ForEach(moves, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, (move, state, index) =>
+            var scores = new int[moves.Length];
+            MoveOrdering.ScoreMoves(boards[0].BoardContext, moves, scores);
+
+            for (int i = 0; i < moves.Length; i++)
+                MoveOrdering.PickBest(moves, scores, i);
+
+            for (int current = 1; ; current++)
             {
-                var board = _game.CloneBoard();
-                var extMove = board.MakeMove(move);
+                var results = SearchRootMoves(boards, moves, current, table, isLast: current == depth);
+                var best = results.Max(x => x.Score);
 
-                var search = new SearchEngine(board, depth - 1, table);
-                var (score, pv) = search.Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth - 1);
+                //the sort is stable: moves with the best score go first, the others keep their order
+                var ordered = Enumerable.Range(0, moves.Length)
+                    .OrderBy(i => results[i].IsExact && results[i].Score == best ? 0 : 1)
+                    .ToArray();
 
-                extMove.Value = -score;
-                extMoves[index] = extMove;
-                //search.Stats.BestMoves[depth] = extMove;
+                if (current == depth)
+                {
+                    var bestMove = results[ordered[0]].Move;
+                    bestMove.Value = best;
 
-                Interlocked.Add(ref count, search.Stats.NodesSearched);
+                    return bestMove;
+                }
 
-                //OnPrintResults?.Invoke(move.ToString(), score, search.Stats.ToString());
-                OnPrintResults?.Invoke(move.ToString(), extMove.Value, string.Concat(pv.Select(m => $"{m.ToString()}, ")).TrimEnd(','));
+                moves = ordered.Select(i => moves[i]).ToArray();
+            }
+        }
+
+        private RootResult[] SearchRootMoves(Board[] boards, Move[] moves, int depth, TranspositionTable table, bool isLast)
+        {
+            var results = new RootResult[moves.Length];
+            var alpha = -SearchEngine.Infinity;
+            long nodes = 0;
+
+            void Search(Board board, int index, int window)
+            {
+                var extMove = board.MakeMove(moves[index]);
+                var engine = new SearchEngine(board, depth - 1, table);
+                var (childScore, pv) = engine.Run(-SearchEngine.Infinity, -window, depth - 1);
+                board.UnmakeMove(extMove);
+
+                var score = -childScore;
+                //below the window the search only proves that the move is not better than that
+                var isExact = window == -SearchEngine.Infinity || score > window;
+
+                results[index] = new RootResult(extMove, score, isExact);
+                Interlocked.Add(ref nodes, engine.Stats.NodesSearched);
+
+                int seen;
+                while (score > (seen = Volatile.Read(ref alpha)))
+                    Interlocked.CompareExchange(ref alpha, score, seen);
+
+                if (isLast)
+                    OnPrintResults?.Invoke(moves[index].ToString(), score, isExact ? Format(pv) : "", !isExact);
+            }
+
+            Search(boards[0], 0, -SearchEngine.Infinity);
+
+            //taken one at a time, so they are searched in the given order
+            var next = 0;
+
+            Parallel.For(0, boards.Length, new ParallelOptions { MaxDegreeOfParallelism = boards.Length }, worker =>
+            {
+                for (int i; (i = Interlocked.Increment(ref next)) < moves.Length;)
+                    //one below the best score, so moves equal to the best one get an exact score too
+                    Search(boards[worker], i, Volatile.Read(ref alpha) - 1);
             });
 
-            NodesSearched = count;
+            NodesSearched += nodes;
 
-            return extMoves.MaxBy(x => x.Value);
+            return results;
         }
+
+        private static string Format(List<ExtendedMove> pv) =>
+            string.Concat(pv.Select(m => $"{m}, ")).TrimEnd(',');
     }
 }

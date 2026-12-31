@@ -148,6 +148,40 @@ namespace Queene.Core
             _bitBoard.UnmakeMove(ref extMove);
         }
 
+        /// <summary>
+        /// Passes the turn to the opponent without moving a piece. Not a chess move, used by the search only.
+        /// Not allowed while the side to move is in check.
+        /// </summary>
+        /// <returns>State which UnmakeNullMove needs</returns>
+        public (ulong Hash, byte? EnPassantSquare) MakeNullMove()
+        {
+            var context = _bitBoard.Context;
+            var state = (context.Hash, context.EnPassantSquare);
+            var player = context.Player.Current;
+
+            //en passant is possible only right after the double pawn move
+            if (context.EnPassantSquare.HasValue)
+            {
+                context.Hash ^= _zorbistHash.EnPassantKey(player, context.EnPassantSquare.Value);
+                context.EnPassantSquare = null;
+            }
+
+            context.Hash ^= _zorbistHash.Player[player];
+            context.Player.Change();
+            context.Hash ^= _zorbistHash.Player[context.Player.Current];
+
+            return state;
+        }
+
+        public void UnmakeNullMove((ulong Hash, byte? EnPassantSquare) state)
+        {
+            var context = _bitBoard.Context;
+
+            context.Player.Change();
+            context.EnPassantSquare = state.EnPassantSquare;
+            context.Hash = state.Hash;
+        }
+
         public string GetFen()
         {
             return _bitBoard.Context.ToString();

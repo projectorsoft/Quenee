@@ -1,5 +1,7 @@
 using Queene.Core.Consts;
+using Queene.Core.Enums;
 using Queene.Core.Models;
+using Queene.Core.MovesGenerating;
 using System;
 
 namespace Queene.Core.Engine.Search
@@ -12,6 +14,10 @@ namespace Queene.Core.Engine.Search
         //scores further from zero than this are mates
         private const int MateThreshold = Infinity - 1000;
 
+        //depth reduction of the search after a null move, and the smallest depth it is worth at
+        private const int NullMoveReduction = 2;
+        private const int NullMoveMinDepth = 3;
+
         private readonly Board _board;
         private readonly QuiescenceSearch _quiescenceSearch;
         private readonly int _initialDepth;
@@ -20,6 +26,7 @@ namespace Queene.Core.Engine.Search
         private readonly HistoryTable _history = new();
         private readonly PrincipalVariationTable _pv = new();
         private readonly Move[] _previousPv;
+        private readonly bool _useNullMove;
 
         //true while the position is reached by the moves of the previous line
         private bool _followPv = true;
@@ -35,7 +42,10 @@ namespace Queene.Core.Engine.Search
         /// <param name="initialDepth">Depth which Run is going to be called with</param>
         /// <param name="table">Optional, can be shared with other engines</param>
         /// <param name="previousPv">Optional principal variation of a shallower search, its moves are searched first</param>
-        public SearchEngine(Board board, int initialDepth, TranspositionTable table = null, Move[] previousPv = null)
+        /// <param name="useNullMove">Skip positions which are good enough even without making a move</param>
+        public SearchEngine(Board board, int initialDepth, TranspositionTable table = null, Move[] previousPv = null,
+            bool useNullMove = true)
+
 
         {
             _board = board;
@@ -44,15 +54,18 @@ namespace Queene.Core.Engine.Search
             _table = table;
             _killers = new KillerMoves(initialDepth);
             _previousPv = previousPv ?? [];
+            _useNullMove = useNullMove;
         }
 
         /// <summary>
         /// Fail hard principal variation search: negamax with alpha-beta pruning, where moves following
         /// the best one only have to show that they are not better, see https://www.chessprogramming.org/Principal_Variation_Search
         /// </summary>
-        public int Run(int alpha, int beta, int depth)
+        public int Run(int alpha, int beta, int depth) => Search(alpha, beta, depth, _initialDepth - depth, nullMoveAllowed: true);
+
+        //the ply is not derived from the depth, as reduced searches skip depths
+        private int Search(int alpha, int beta, int depth, int ply, bool nullMoveAllowed)
         {
-            var ply = _initialDepth - depth;
 
             //the same position may be searched again, with another window
             if (ply == 0)
@@ -97,8 +110,15 @@ namespace Queene.Core.Engine.Search
                 return result;
             }
 
-            Span<int> scores = stackalloc int[count];
             var pvMove = _followPv && ply < _previousPv.Length ? _previousPv[ply] : default;
+
+            if (nullMoveAllowed && CanTryNullMove(beta, alpha, depth) && NullMoveFails(beta, depth, ply))
+            {
+                Store(hash, beta, depth, ply, BoundType.Lower, hashMove);
+                return beta;
+            }
+
+            Span<int> scores = stackalloc int[count];
             var firstMove = pvMove.IsNullMove() ? hashMove : pvMove;
             MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, firstMove, _killers.Get(ply), _history);
 
@@ -116,17 +136,17 @@ namespace Queene.Core.Engine.Search
                 int score;
 
                 if (!raisedAlpha)
-                    score = -Run(-beta, -alpha, depth - 1);
+                    score = -Search(-beta, -alpha, depth - 1, ply + 1, true);
                 else
                 {
                     //a null window can only tell whether the move is better than the best one
-                    score = -Run(-alpha - 1, -alpha, depth - 1);
+                    score = -Search(-alpha - 1, -alpha, depth - 1, ply + 1, true);
 
                     //it is, so its score is needed
                     if (score > alpha && score < beta)
                     {
                         _followPv = move == pvMove;
-                        score = -Run(-beta, -alpha, depth - 1);
+                        score = -Search(-beta, -alpha, depth - 1, ply + 1, true);
                     }
                 }
 
@@ -167,6 +187,41 @@ namespace Queene.Core.Engine.Search
                 Store(hash, alpha, depth, ply, BoundType.Upper, hashMove);
 
             return alpha;
+        }
+
+        private bool CanTryNullMove(int beta, int alpha, int depth)
+        {
+            var context = _board.BoardContext;
+
+            //only in null window searches: elsewhere the exact score and the principal variation are needed
+            if (!_useNullMove || depth < NullMoveMinDepth || beta - alpha > 1 || context.IsCheck || Math.Abs(beta) >= MateThreshold)
+                return false;
+
+            var player = context.Player.Current;
+
+            //with king and pawns only, every move can be worse than passing (zugzwang)
+            var pawnsAndKing = context.Pieces[BoardContext.Index(player, PieceTypeEnum.Pawn)]
+                | context.Pieces[BoardContext.Index(player, PieceTypeEnum.King)];
+
+            return context.Pieces[BoardContext.Index(player, PieceTypeEnum.All)] != pawnsAndKing
+                && Evaluation.Evaluation.Evaluate(context) >= beta;
+        }
+
+        /// <summary>
+        /// True when the opponent can not get below beta even with two moves in a row,
+        /// see https://www.chessprogramming.org/Null_Move_Pruning
+        /// </summary>
+        private bool NullMoveFails(int beta, int depth, int ply)
+        {
+            var state = _board.MakeNullMove();
+            _followPv = false;
+
+            //two null moves in a row would only repeat the position with less depth
+            var score = -Search(-beta, -beta + 1, Math.Max(0, depth - 1 - NullMoveReduction), ply + 1, false);
+
+            _board.UnmakeNullMove(state);
+
+            return score >= beta;
         }
 
         private void Store(ulong hash, int score, int depth, int ply, BoundType bound, Move bestMove) =>

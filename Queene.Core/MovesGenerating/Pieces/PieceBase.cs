@@ -1,6 +1,7 @@
 ﻿using Queene.Core.Enums;
 using Queene.Core.Models;
 using QueeneEngine.Helpers.Bitwise;
+using System.Numerics;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
@@ -42,6 +43,12 @@ namespace Queene.Core.MovesGenerating.Pieces
 
         protected void AddMoves(ulong mask, byte fromSquare, MoveTypeEnum moveType, PieceTypeEnum promotionPieceType = PieceTypeEnum.Knight)
         {
+            if (_movesList.CountOnly)
+            {
+                _movesList.SetCount(_movesList.Count + BitOperations.PopCount(mask));
+                return;
+            }
+
             var buffer = _movesList.Buffer;
             var count = _movesList.Count;
 

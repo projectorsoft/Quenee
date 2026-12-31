@@ -11,6 +11,11 @@ namespace Queene.Core.MovesGenerating
 
         public int Count => _count;
 
+        /// <summary>
+        /// Moves added from a mask are only counted, not written to the buffer
+        /// </summary>
+        public bool CountOnly { get; set; }
+
         public MovesList()
 		{
 			_count = 0;

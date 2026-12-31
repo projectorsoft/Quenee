@@ -67,6 +67,18 @@ namespace Queene.Core
             return _movesList.Count;
         }
 
+        /// <summary>
+        /// Number of moves in the position, without creating them
+        /// </summary>
+        public int CountMoves(MoveGenerationTypeEnum generationType = MoveGenerationTypeEnum.All)
+        {
+            _movesList.CountOnly = true;
+            FillMovesList(generationType);
+            _movesList.CountOnly = false;
+
+            return _movesList.Count;
+        }
+
         private void FillMovesList(MoveGenerationTypeEnum generationType)
         {
             var ctx = _bitBoard.Context;

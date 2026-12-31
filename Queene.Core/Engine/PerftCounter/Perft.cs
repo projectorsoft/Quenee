@@ -19,9 +19,9 @@ namespace Queene.Core.Engine.PerftCounter
         {
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
 
-            //counting moves is cheaper than a table lookup
+            //the moves of the last ply are only counted, which is also cheaper than a table lookup
             if (depth == 1)
-                return (ulong)_board.GenerateMoves(moves);
+                return (ulong)_board.CountMoves();
 
             var hash = _board.BoardContext.Hash;
 

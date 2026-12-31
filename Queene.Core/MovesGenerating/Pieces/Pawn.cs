@@ -4,6 +4,7 @@ using Queene.Core.Models;
 using Queene.Core.Utils;
 using QueeneEngine.Engine.Magics;
 using QueeneEngine.Helpers.Bitwise;
+using System.Numerics;
 
 namespace Queene.Core.MovesGenerating.Pieces
 {
@@ -103,6 +104,14 @@ namespace Queene.Core.MovesGenerating.Pieces
         /// <param name="offset">Difference between destination and source square</param>
         private void AddPawnMoves(ulong targets, int offset)
         {
+            if (_movesList.CountOnly)
+            {
+                //a move to the last rank is counted once for each of the four promotion pieces
+                var moves = BitOperations.PopCount(targets) + 3 * BitOperations.PopCount(targets & PromotionRanks);
+                _movesList.SetCount(_movesList.Count + moves);
+                return;
+            }
+
             var buffer = _movesList.Buffer;
             var count = _movesList.Count;
 

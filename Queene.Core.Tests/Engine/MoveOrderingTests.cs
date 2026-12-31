@@ -103,6 +103,41 @@ namespace Queene.Core.Tests.Engine
             return best;
         }
 
+        [Fact(DisplayName = "Should put killer moves after captures and before other quiet moves")]
+        public void ShouldOrderKillerMoves()
+        {
+            var board = CreateBoard("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1");
+            var moves = board.GenerateMoves();
+            Move Find(string name) => moves.First(m => m.ToString() == name);
+            var killers = (Find("E1-F2"), Find("C3-B5"));
+
+            var scores = new int[moves.Length];
+            MoveOrdering.ScoreMoves(board.BoardContext, moves, scores, killers: killers);
+            var ordered = Enumerable.Range(0, moves.Length).Select(i => MoveOrdering.PickBest(moves, scores, i).ToString()).ToList();
+
+            ordered.Take(6).Should().Equal("E4-D5", "C3-D5", "D1-D5", "D1-H5", "E1-F2", "C3-B5");
+        }
+
+        [Fact(DisplayName = "Should keep two different newest killer moves of every ply")]
+        public void ShouldKeepKillerMoves()
+        {
+            var killers = new KillerMoves(3);
+            var first = new Move(1, 2, MoveTypeEnum.Move);
+            var second = new Move(3, 4, MoveTypeEnum.Move);
+            var third = new Move(5, 6, MoveTypeEnum.Move);
+
+            killers.Add(1, first);
+            killers.Add(1, first);
+            Assert.Equal((first, default(Move)), killers.Get(1));
+
+            killers.Add(1, second);
+            Assert.Equal((second, first), killers.Get(1));
+
+            killers.Add(1, third);
+            Assert.Equal((third, second), killers.Get(1));
+            Assert.Equal((default(Move), default(Move)), killers.Get(2));
+        }
+
         [Theory(DisplayName = "Should not change the result of quiescence search")]
         [InlineData("4k3/8/8/3q4/4P3/2N5/8/3QK2r w - - 0 1")]
         [InlineData("4k3/8/2p5/3p4/2B1N3/8/8/3RK3 w - - 0 1")]

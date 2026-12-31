@@ -18,8 +18,10 @@ namespace Queene.Core.Engine.Search
         //greater than any attacker rank, so the victim always decides first
         private const int VictimWeight = 8;
 
-        //above every other score
-        private const int HashMoveScore = 1000;
+        //bands of the search order, quiet moves which are not killers keep their own score
+        private const int HashMoveScore = 3_000_000;
+        private const int CaptureScore = 2_000_000; //also queen promotions, MVV-LVA is added
+        private const int KillerScore = 1_000_000;
 
         /// <returns>Positive for captures and queen promotions, zero for quiet moves, negative for underpromotions</returns>
         public static int Score(BoardContext context, Move move)
@@ -52,10 +54,31 @@ namespace Queene.Core.Engine.Search
         /// Best move of the transposition table, searched first. Ignored when it is not one of the moves,
         /// as the table may hold a colliding position.
         /// </param>
-        public static void ScoreMoves(BoardContext context, ReadOnlySpan<Move> moves, Span<int> scores, Move hashMove = default)
+        /// <param name="killers">Quiet moves searched after captures, the first one before the second</param>
+        public static void ScoreMoves(BoardContext context, ReadOnlySpan<Move> moves, Span<int> scores,
+            Move hashMove = default, (Move First, Move Second) killers = default)
         {
             for (int i = 0; i < moves.Length; i++)
-                scores[i] = moves[i] == hashMove ? HashMoveScore : Score(context, moves[i]);
+            {
+                var move = moves[i];
+
+                if (move == hashMove)
+                {
+                    scores[i] = HashMoveScore;
+                    continue;
+                }
+
+                var score = Score(context, move);
+
+                if (score > 0)
+                    score += CaptureScore;
+                else if (score == 0 && move == killers.First)
+                    score = KillerScore + 1;
+                else if (score == 0 && move == killers.Second)
+                    score = KillerScore;
+
+                scores[i] = score;
+            }
         }
 
         /// <summary>

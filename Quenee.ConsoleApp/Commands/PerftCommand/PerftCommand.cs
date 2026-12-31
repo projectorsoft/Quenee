@@ -4,6 +4,7 @@ using Queene.Core.Engine.PerftCounter;
 using Quenee.ConsoleApp.Commands.Abstract;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace Quenee.ConsoleApp.Commands.PerftCommand
 {
@@ -41,7 +42,7 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
 
             stopwatch.Stop();
 
-            _logger.Log(LogLevel.Information, $"Moves count: {movesCount} in {stopwatch.ElapsedMilliseconds} ms \r\n\r\n");
+            _logger.Log(LogLevel.Information, $"Moves count: {FormatCount(movesCount)} in {stopwatch.ElapsedMilliseconds} ms \r\n\r\n");
 
             return new PerftCommandResponse
             {
@@ -50,9 +51,12 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
             };
         }
 
+        //thousands separated with commas, whatever the system culture is
+        private static string FormatCount(ulong count) => count.ToString("N0", CultureInfo.InvariantCulture);
+
         private void PrintMoves(string move, ulong count)
         {
-            _logger.Log(LogLevel.Information, $"{move}: {count} \r\n");
+            _logger.Log(LogLevel.Information, $"{move}: {FormatCount(count)} \r\n");
         }
     }
 }

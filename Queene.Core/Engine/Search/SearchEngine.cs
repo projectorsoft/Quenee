@@ -3,6 +3,7 @@ using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating;
 using System;
+using System.Linq;
 
 namespace Queene.Core.Engine.Search
 {
@@ -22,6 +23,11 @@ namespace Queene.Core.Engine.Search
         private const int InternalDeepeningReduction = 2;
         public const int InternalDeepeningMinDepth = 4;
 
+        //late move reductions: smallest depth, and number of moves always searched with the full depth
+        private const int ReductionMinDepth = 3;
+        private const int FullDepthMoves = 4;
+        private static readonly int[][] Reductions = CreateReductions();
+
         private readonly Board _board;
         private readonly QuiescenceSearch _quiescenceSearch;
         private readonly int _initialDepth;
@@ -32,6 +38,7 @@ namespace Queene.Core.Engine.Search
         private readonly Move[] _previousPv;
         private readonly bool _useNullMove;
         private readonly int _internalDeepeningMinDepth;
+        private readonly bool _useReductions;
 
         //true while the position is reached by the moves of the previous line
         private bool _followPv = true;
@@ -49,8 +56,10 @@ namespace Queene.Core.Engine.Search
         /// <param name="previousPv">Optional principal variation of a shallower search, its moves are searched first</param>
         /// <param name="useNullMove">Skip positions which are good enough even without making a move</param>
         /// <param name="internalDeepeningMinDepth">Smallest depth at which a shallower search looks for the first move</param>
+        /// <param name="useReductions">Search quiet moves which are ordered late less deeply</param>
         public SearchEngine(Board board, int initialDepth, TranspositionTable table = null, Move[] previousPv = null,
-            bool useNullMove = true, int internalDeepeningMinDepth = InternalDeepeningMinDepth)
+            bool useNullMove = true, int internalDeepeningMinDepth = InternalDeepeningMinDepth,
+            bool useReductions = true)
 
 
         {
@@ -62,6 +71,7 @@ namespace Queene.Core.Engine.Search
             _previousPv = previousPv ?? [];
             _useNullMove = useNullMove;
             _internalDeepeningMinDepth = internalDeepeningMinDepth;
+            _useReductions = useReductions;
         }
 
         /// <summary>
@@ -118,6 +128,8 @@ namespace Queene.Core.Engine.Search
             }
 
             var pvMove = _followPv && ply < _previousPv.Length ? _previousPv[ply] : default;
+            //read before other searches from this position overwrite it
+            bool inCheck = _board.BoardContext.IsCheck;
 
             if (nullMoveAllowed && CanTryNullMove(beta, alpha, depth) && NullMoveFails(beta, depth, ply))
             {
@@ -132,7 +144,8 @@ namespace Queene.Core.Engine.Search
                 firstMove = FindFirstMove(alpha, beta, depth, ply);
 
             Span<int> scores = stackalloc int[count];
-            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, firstMove, _killers.Get(ply), _history);
+            var killers = _killers.Get(ply);
+            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, firstMove, killers, _history);
 
             int bestScore = -Infinity;
             int originalAlpha = alpha;
@@ -142,14 +155,31 @@ namespace Queene.Core.Engine.Search
             for (int i = 0; i < count; i++)
             {
                 var move = MoveOrdering.PickBest(moves[..count], scores, i);
+
+                //captures, promotions, killers and evasions are always searched with the full depth
+                int reduction = _useReductions && !inCheck && depth >= ReductionMinDepth && i >= FullDepthMoves
+                    && move != killers.First && move != killers.Second && MoveOrdering.Score(_board.BoardContext, move) == 0
+                    ? Reduction(depth, i, isPvNode: beta - alpha > 1)
+                    : 0;
+
                 var extMove = _board.MakeMove(move);
 
                 _followPv = move == pvMove;
-                int score;
+                int score = 0;
+                bool searchFully = true;
 
-                if (!raisedAlpha)
+                //so are moves which give check
+                if (reduction > 0 && !_board.IsInCheck())
+                {
+                    score = -Search(-alpha - 1, -alpha, depth - 1 - reduction, ply + 1, true);
+                    //a move which looks better than the best one is searched again
+                    searchFully = score > alpha;
+                    _followPv = move == pvMove;
+                }
+
+                if (searchFully && !raisedAlpha)
                     score = -Search(-beta, -alpha, depth - 1, ply + 1, true);
-                else
+                else if (searchFully)
                 {
                     //a null window can only tell whether the move is better than the best one
                     score = -Search(-alpha - 1, -alpha, depth - 1, ply + 1, true);
@@ -161,7 +191,6 @@ namespace Queene.Core.Engine.Search
                         score = -Search(-beta, -alpha, depth - 1, ply + 1, true);
                     }
                 }
-
 
                 _board.UnmakeMove(extMove);
 
@@ -200,6 +229,29 @@ namespace Queene.Core.Engine.Search
 
             return alpha;
         }
+
+        /// <summary>
+        /// Plies a late quiet move is searched less deeply, see https://www.chessprogramming.org/Late_Move_Reductions
+        /// </summary>
+        private static int Reduction(int depth, int moveIndex, bool isPvNode)
+        {
+            var reduction = Reductions[Math.Min(depth, 63)][Math.Min(moveIndex, 63)];
+
+            //less where the exact score is needed
+            if (isPvNode)
+                reduction--;
+
+            //at least one ply is left for the reduced search
+            return Math.Clamp(reduction, 0, depth - 2);
+        }
+
+        //the formula of the engine Obsidian
+        private static int[][] CreateReductions() =>
+            Enumerable.Range(0, 64)
+                .Select(depth => Enumerable.Range(0, 64)
+                    .Select(move => (int)(0.99 + Math.Log(Math.Max(depth, 1)) * Math.Log(Math.Max(move, 1)) / 3.14))
+                    .ToArray())
+                .ToArray();
 
         /// <summary>
         /// Best move of a shallower search of the position,

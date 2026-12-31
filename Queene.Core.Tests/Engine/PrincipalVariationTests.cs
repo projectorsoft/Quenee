@@ -87,7 +87,8 @@ namespace Queene.Core.Tests.Engine
         [InlineData("7k/8/8/8/8/8/R7/1R4K1 w - - 0 1", 4)]
         public void ShouldAgreeWithNarrowWindows(string fen, int depth)
         {
-            int Search(int alpha, int beta) => new SearchEngine(CreateBoard(fen), depth).Run(alpha, beta, depth);
+            //without reductions, as they make the result depend on the window a little
+            int Search(int alpha, int beta) => new SearchEngine(CreateBoard(fen), depth, useReductions: false).Run(alpha, beta, depth);
             var score = Search(-SearchEngine.Infinity, SearchEngine.Infinity);
 
             Search(score - 1, score + 1).Should().Be(score);

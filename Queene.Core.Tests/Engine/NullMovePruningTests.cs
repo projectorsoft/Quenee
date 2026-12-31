@@ -63,7 +63,7 @@ namespace Queene.Core.Tests.Engine
 
         private (int Score, long Nodes) Search(string fen, int depth, bool useNullMove)
         {
-            var search = new SearchEngine(CreateBoard(fen), depth, useNullMove: useNullMove);
+            var search = new SearchEngine(CreateBoard(fen), depth, useNullMove: useNullMove, useReductions: false);
             var score = search.Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth);
 
             return (score, search.Stats.NodesSearched);

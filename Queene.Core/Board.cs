@@ -79,6 +79,19 @@ namespace Queene.Core
             return _movesList.Count;
         }
 
+        /// <summary>
+        /// Whether the side to move is in check, without generating moves
+        /// </summary>
+        public bool IsInCheck()
+        {
+            var ctx = _bitBoard.Context;
+
+            ctx.SetOpponnentSliders();
+            _bitBoard.SetupChecksAndPins(ctx.Player, _king.Square);
+
+            return ctx.IsCheck;
+        }
+
         private void FillMovesList(MoveGenerationTypeEnum generationType)
         {
             var ctx = _bitBoard.Context;

@@ -1,0 +1,114 @@
+using FluentAssertions;
+using Queene.Core.Engine.Search;
+using Queene.Core.Engine.Search.Evaluation;
+using Queene.Core.Enums;
+using Queene.Core.Models;
+using Queene.Core.Tests.MoveGenerating;
+using System;
+using System.Linq;
+using Xunit;
+
+namespace Queene.Core.Tests.Engine
+{
+    public class MoveOrderingTests : TestsBase
+    {
+        [Theory(DisplayName = "Should order captures by victim and then by attacker")]
+        //pawn, knight and queen can take the queen on d5, then the queen can take the rook on h5
+        [InlineData("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1", "E4-D5 C3-D5 D1-D5 D1-H5")]
+        //en passant takes a pawn
+        [InlineData("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "E5-D6")]
+        //the king is the most valuable attacker
+        [InlineData("4k3/8/8/8/8/8/3pP3/3K4 w - - 0 1", "D1-D2")]
+        public void ShouldOrderCaptures(string fen, string expected)
+        {
+            var board = CreateBoard(fen);
+
+            var captures = Ordered(board, board.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures));
+
+            string.Join(" ", captures.Select(m => m.ToString())).Should().StartWith(expected);
+        }
+
+        [Fact(DisplayName = "Should put queen promotion first and other promotions after quiet moves")]
+        public void ShouldOrderPromotions()
+        {
+            var board = CreateBoard("4k3/P7/8/8/8/8/8/4K3 w - - 0 1");
+
+            var moves = Ordered(board, board.GenerateMoves());
+
+            moves[0].GetPromotionPieceType().Should().Be(PieceTypeEnum.Queen);
+            moves.TakeLast(3).Should().OnlyContain(m => m.IsPromotionMove() && m.GetPromotionPieceType() != PieceTypeEnum.Queen);
+        }
+
+        [Fact(DisplayName = "Should keep every move while picking")]
+        public void ShouldKeepEveryMove()
+        {
+            var board = CreateBoard("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+            var moves = board.GenerateMoves();
+
+            Ordered(board, moves).Should().BeEquivalentTo(moves);
+        }
+
+        [Theory(DisplayName = "Should not change the result of quiescence search")]
+        [InlineData("4k3/8/8/3q4/4P3/2N5/8/3QK2r w - - 0 1")]
+        [InlineData("4k3/8/2p5/3p4/2B1N3/8/8/3RK3 w - - 0 1")]
+        [InlineData("3rk3/8/8/3p4/4P3/8/3Q4/3RK3 b - - 0 1")]
+        [InlineData("4k3/1P6/8/2n5/8/8/6p1/4K2R w - - 0 1")]
+        [InlineData("4k3/8/8/3pP3/8/2n5/8/Q3K3 w - d6 0 1")]
+        [InlineData("r3k3/1p6/2n5/3p4/4P3/2N5/1P6/R3K3 w - - 0 1")]
+        public void ShouldNotChangeQuiescenceResult(string fen)
+        {
+            var board = CreateBoard(fen);
+            var expected = Reference(board, 0);
+
+            var (score, _) = new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity);
+
+            score.Should().Be(expected);
+        }
+
+        /// <summary>
+        /// The same quiescence search without pruning and ordering
+        /// </summary>
+        private static int Reference(Board board, int ply)
+        {
+            var moves = board.GenerateMoves(MoveGenerationTypeEnum.OnlyCaptures);
+            var searchEvasions = board.BoardContext.IsCheck && ply == 0;
+
+            if (searchEvasions)
+                moves = board.GenerateMoves();
+
+            if (moves.Length == 0 && (searchEvasions || board.CountMoves() == 0))
+                return board.BoardContext.IsCheck ? -(SearchEngine.Infinity - ply) : 0;
+
+            var best = searchEvasions ? -SearchEngine.Infinity : Evaluation.Evaluate(board.BoardContext);
+
+            foreach (var move in moves)
+            {
+                var extMove = board.MakeMove(move);
+                best = Math.Max(best, -Reference(board, ply + 1));
+                board.UnmakeMove(extMove);
+            }
+
+            return best;
+        }
+
+        private static Move[] Ordered(Board board, Move[] moves)
+        {
+            var ordered = moves.ToArray();
+            var scores = new int[ordered.Length];
+            MoveOrdering.ScoreMoves(board.BoardContext, ordered, scores);
+
+            for (int i = 0; i < ordered.Length; i++)
+                MoveOrdering.PickBest(ordered, scores, i);
+
+            return ordered;
+        }
+
+        private Board CreateBoard(string fen)
+        {
+            var board = new Board(_bitBoardContextConverter, _zorbistHash);
+            board.NewGame(fen);
+
+            return board;
+        }
+    }
+}

@@ -64,9 +64,12 @@ namespace Queene.Core.Engine.Search
 
             List<ExtendedMove> pv = [];
 
+            Span<int> scores = stackalloc int[count];
+            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores[..count]);
+
             for (int i = 0; i < count; i++)
             {
-                var extMove = _board.MakeMove(moves[i]);
+                var extMove = _board.MakeMove(MoveOrdering.PickBest(moves[..count], scores, i));
 
                 var (currentScore, currentPv) = Search(-beta, -alpha, ply + 1, quiescencePly + 1);
                 var score = -currentScore;

@@ -1,10 +1,7 @@
-﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Quenee.ConsoleApp.Commands.Abstract;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 
 namespace Quenee.ConsoleApp.Commands.HelpCommand
 {
@@ -12,7 +9,12 @@ namespace Quenee.ConsoleApp.Commands.HelpCommand
     {
         public string Name => "help";
 
-        public List<CommandParameterBase> Params => [];
+        public string Description => "Shows help of all commands or of the given one.";
+
+        public List<CommandParameterBase> Params => [
+                new CommandParameter<string>(nameof(HelpCommandRequest.Command), 0, required: false, alias: "c",
+                    description: "Command to show help of", valueName: "NAME")
+            ];
 
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<HelpCommand> _logger;
@@ -26,37 +28,18 @@ namespace Quenee.ConsoleApp.Commands.HelpCommand
 
         public SetPositionCommandResponse Execute(HelpCommandRequest request)
         {
-            var interfaceType = typeof(ICommand<,>);
+            var commands = CommandRegistry.Create(_serviceProvider);
 
-            var types = Assembly.GetExecutingAssembly()
-                .GetTypes()
-                .Where(x => x.IsClass && x.IsPublic && !x.IsAbstract);
-
-            foreach (var type in types)
+            if (request.Command != null)
             {
-                var iface = type.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == interfaceType);
+                commands = commands.FindAll(x => x.Name.Equals(request.Command, StringComparison.OrdinalIgnoreCase));
 
-                if (iface == null)
-                    continue;
-
-                Type toCreate = type;
-
-                var command = ActivatorUtilities.CreateInstance(_serviceProvider, toCreate);
-
-                if (command != null)
-                {
-                    var commandNameProperty = type.GetProperties().FirstOrDefault(x => x.Name == nameof(ICommand<,>.Name)).GetValue(command).ToString();
-                    var commandParamsProperty = type.GetProperties().FirstOrDefault(x => x.Name == nameof(ICommand<,>.Params));
-                    var commandParameters = commandParamsProperty.GetValue(command) as List<CommandParameterBase>;
-
-                    var parameters = "";
-
-                    foreach (var param in commandParameters.OrderBy(x => x.Order))
-                        parameters += $"-{param.Name} ";
-
-                    _logger.Log(LogLevel.Information, $"{commandNameProperty} {parameters} \r\n \r\n");
-                }
+                if (commands.Count == 0)
+                    _logger.Log(LogLevel.Information, $"Unknown command {request.Command} \r\n");
             }
+
+            foreach (var command in commands)
+                _logger.Log(LogLevel.Information, $"{HelpFormatter.Format(command)}\r\n");
 
             return new SetPositionCommandResponse();
         }

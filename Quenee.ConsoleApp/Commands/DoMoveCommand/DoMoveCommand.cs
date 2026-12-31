@@ -11,11 +11,15 @@ namespace Quenee.ConsoleApp.Commands.DoMoveCommand
 {
     public class DoMoveCommand : ICommand<DoMoveCommandRequest, DoMoveCommandResponse>
     {
-        public string Name => "Move";
+        public string Name => "move";
+
+        public string Description => "Makes a move on the board.";
 
         public List<CommandParameterBase> Params => [
-            new CommandParameter<string>(nameof(DoMoveCommandRequest.From), 0),
-            new CommandParameter<string>(nameof(DoMoveCommandRequest.To), 1)
+            new CommandParameter<string>(nameof(DoMoveCommandRequest.From), 0, alias: "f",
+                    description: "Square to move from, like e2", valueName: "SQUARE"),
+            new CommandParameter<string>(nameof(DoMoveCommandRequest.To), 1, alias: "t",
+                    description: "Square to move to, like e4", valueName: "SQUARE")
         ];
 
         private readonly IQueeneGame _game;
@@ -41,11 +45,7 @@ namespace Quenee.ConsoleApp.Commands.DoMoveCommand
             {
                 var madeMove = _game.MakeMove(move);
 
-                _logger.Log(LogLevel.Information, $"Move done \r\n");
-                _logger.Log(LogLevel.Information, $"Fen: {_game.Context.ToString()}");
-                _logger.Log(LogLevel.Information, $"Pieces: {_game.Context.PrintPieces()}");
-                //_logger.Log(LogLevel.Information, $"Indexes: {_game.Context.PrintPiecesIndicies()} \r\n");
-                _logger.Log(LogLevel.Information, $"Hash: {hash} => {_game.Context.Hash} \r\n \r\n");
+                _logger.Log(LogLevel.Information, $"Move done \r\n\r\n");
             }
 
             return new DoMoveCommandResponse();

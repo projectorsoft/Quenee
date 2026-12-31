@@ -23,7 +23,7 @@ namespace Quenee.ConsoleApp.ConsoleFormatters
         {
             string message = logEntry.Formatter(logEntry.State, logEntry.Exception);
 
-            if (logEntry.Exception == null && string.IsNullOrWhiteSpace(message))
+            if (logEntry.Exception == null && message == null)
                 return;
 
             if (FormatterOptions.ExcludeNotes == false)

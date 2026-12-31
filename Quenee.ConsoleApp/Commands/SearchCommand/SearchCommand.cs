@@ -15,8 +15,11 @@ namespace Quenee.ConsoleApp.Commands.SearchCommand
 
         public string Name => "search";
 
+        public string Description => "Searches for the best move.";
+
         public List<CommandParameterBase> Params => [
-                new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0)
+                new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0, alias: "p",
+                    description: "Number of half moves to search", valueName: "DEPTH")
             ];
 
         public SearchCommand(IQueeneGame game,

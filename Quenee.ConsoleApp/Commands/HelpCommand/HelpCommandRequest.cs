@@ -4,5 +4,6 @@ namespace Quenee.ConsoleApp.Commands.HelpCommand
 {
     public class HelpCommandRequest : CommandRequestBase
     {
+        public string Command { get; set; }
     }
 }

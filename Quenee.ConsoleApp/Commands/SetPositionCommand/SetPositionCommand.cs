@@ -10,7 +10,10 @@ namespace Quenee.ConsoleApp.Commands.SetPositionCommand
 
         public string Name => "position";
 
-        public List<CommandParameterBase> Params => [ new CommandParameter<string>(nameof(SetPositionCommandRequest.Fen), 0) ];
+        public string Description => "Sets up a position on the board.";
+
+        public List<CommandParameterBase> Params => [ new CommandParameter<string>(nameof(SetPositionCommandRequest.Fen), 0, alias: "f",
+                    description: "Position in FEN, in single quotes when it has spaces", valueName: "FEN") ];
 
         public SetPositionCommand(IQueeneGame game)
         {

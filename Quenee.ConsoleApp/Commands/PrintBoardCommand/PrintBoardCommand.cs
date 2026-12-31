@@ -11,7 +11,9 @@ namespace Quenee.ConsoleApp.Commands.PrintBoardCommand
     {
         private const string Line = "  +---+---+---+---+---+---+---+---+";
 
-        public string Name => "PrintBoard";
+        public string Name => "print";
+
+        public string Description => "Prints the board and its FEN.";
 
         public List<CommandParameterBase> Params => [];
 

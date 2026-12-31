@@ -1,0 +1,169 @@
+using FluentAssertions;
+using System;
+using System.Globalization;
+using System.Linq;
+using Xunit;
+
+namespace Quenee.ConsoleApp.Tests
+{
+    public class CommandsTests : CommandTestsBase
+    {
+        private const string MateInOne = "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1";
+        private const string AfterE4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+
+        [Theory(DisplayName = "Should set up position")]
+        [InlineData("position '" + MateInOne + "'")]
+        [InlineData("position --fen '" + MateInOne + "'")]
+        [InlineData("position -f '" + MateInOne + "'")]
+        public void ShouldSetPosition(string commandLine)
+        {
+            Execute(commandLine);
+
+            Game.GetFen().Should().Be(MateInOne);
+        }
+
+        [Fact(DisplayName = "Should report invalid fen")]
+        public void ShouldReportInvalidFen()
+        {
+            ShouldFail("position 'abc w - -'", "Invalid pieces section");
+        }
+
+        [Theory(DisplayName = "Should make move")]
+        [InlineData("move e2 e4")]
+        [InlineData("Move E2 E4")]
+        [InlineData("move -f e2 -t e4")]
+        [InlineData("move --to e4 --from e2")]
+        [InlineData("move -t e4 e2")]
+        public void ShouldMakeMove(string commandLine)
+        {
+            Output(commandLine).Should().Contain("Move done");
+
+            Game.GetFen().Should().Be(AfterE4);
+        }
+
+        [Theory(DisplayName = "Should not make illegal move")]
+        [InlineData("move e2 e5")]
+        [InlineData("move e7 e5")]
+        [InlineData("move z9 e4")]
+        public void ShouldNotMakeIllegalMove(string commandLine)
+        {
+            Execute(commandLine).Should().BeEmpty();
+            Game.GetFen().Should().Be(StartFen);
+        }
+
+        [Fact(DisplayName = "Should undo moves in reverse order")]
+        public void ShouldUndoMoves()
+        {
+            Execute("move e2 e4");
+            Execute("move e7 e5");
+
+            Output("undo").Should().Contain("Move undone");
+            Game.GetFen().Should().Be(AfterE4);
+
+            Execute("Undo");
+            Game.GetFen().Should().Be(StartFen);
+
+            Execute("undo").Should().BeEmpty();
+        }
+
+        [Fact(DisplayName = "Should print board with fen below")]
+        public void ShouldPrintBoard()
+        {
+            Execute("move e2 e4");
+
+            var lines = Output("print").Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+            lines.Should().HaveCount(19);
+            lines[0].Should().Be("  +---+---+---+---+---+---+---+---+");
+            lines[1].Should().Be("8 | r | n | b | q | k | b | n | r |");
+            lines[5].Should().Be("6 |   |   |   |   |   |   |   |   |");
+            lines[9].Should().Be("4 |   |   |   |   | P |   |   |   |");
+            lines[13].Should().Be("2 | P | P | P | P |   | P | P | P |");
+            lines[15].Should().Be("1 | R | N | B | Q | K | B | N | R |");
+            lines[17].Should().Be("    a   b   c   d   e   f   g   h");
+            lines[18].Should().Be($"Fen: {AfterE4}");
+        }
+
+        [Theory(DisplayName = "Should print perft counts with commas in every culture")]
+        [InlineData("en-US")]
+        [InlineData("de-DE")]
+        [InlineData("pl-PL")]
+        public void ShouldPrintPerftCounts(string culture)
+        {
+            var previous = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+
+            try
+            {
+                var output = Output("perft 4");
+
+                output.Should().Contain("Moves count: 197,281 in");
+                output.Should().Contain("E2-E4: 13,160 ");
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previous;
+            }
+        }
+
+        [Theory(DisplayName = "Should find mate")]
+        [InlineData("search 3")]
+        [InlineData("search --ply 3")]
+        [InlineData("search -p 3")]
+        public void ShouldSearch(string commandLine)
+        {
+            Execute($"position '{MateInOne}'");
+
+            var output = Output(commandLine);
+
+            output.Should().Contain("A1-A8: 999999 -> ");
+            output.Should().Contain("Best move: A1A8");
+            Game.GetFen().Should().Be(MateInOne);
+        }
+
+        [Fact(DisplayName = "Should show help of every command")]
+        public void ShouldPrintHelpOfAllCommands()
+        {
+            Execute("help")
+                .Select(message => message.Split(Environment.NewLine)[0])
+                .Should().Equal(new[] { "help", "move", "perft", "position", "print", "search", "undo" }
+                    .Select(name => $"Usage: {name} [OPTIONS]"));
+        }
+
+        [Theory(DisplayName = "Should show help of one command instead of executing it")]
+        [InlineData("help perft")]
+        [InlineData("help --command PERFT")]
+        [InlineData("help -c perft")]
+        [InlineData("perft -h")]
+        [InlineData("perft --help")]
+        [InlineData("perft -p 3 -H")]
+        [InlineData("perft -x --help")]
+        public void ShouldPrintHelpOfCommand(string commandLine)
+        {
+            var expected = string.Join(Environment.NewLine,
+                "Usage: perft [OPTIONS]",
+                "Description:",
+                "  Counts the positions reachable in the given number of half moves.",
+                "Options:",
+                "  -p, --ply <DEPTH>                       Number of half moves to count (required)",
+                "  -m, --max-parallel-operations <COUNT>   Number of parallel tasks (default: number of processors)",
+                "  -t, --use-table <0|1>                   1 to use a transposition table (default: 0)",
+                "  -h, --help                              Show this help message and exit");
+
+            Execute(commandLine).Should().ContainSingle().Which.TrimEnd().Should().Be(expected);
+        }
+
+        [Fact(DisplayName = "Should not execute command when its help is requested")]
+        public void ShouldNotExecuteCommand()
+        {
+            Output("move e2 e4 -h").Should().StartWith("Usage: move [OPTIONS]");
+            Game.GetFen().Should().Be(StartFen);
+        }
+
+        [Fact(DisplayName = "Should report unknown command in help")]
+        public void ShouldReportUnknownCommand()
+        {
+            Output("help abc").Trim().Should().Be("Unknown command abc");
+        }
+    }
+}

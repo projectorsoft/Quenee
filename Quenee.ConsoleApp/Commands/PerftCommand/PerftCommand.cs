@@ -10,12 +10,17 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
 {
     public class PerftCommand : ICommand<PerftCommandRequest, PerftCommandResponse>
     {
-        public string Name => "Perft";
+        public string Name => "perft";
+
+        public string Description => "Counts the positions reachable in the given number of half moves.";
 
         public List<CommandParameterBase> Params => [
-                new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0),
-                new CommandParameter<int>(nameof(PerftCommandRequest.MaxParallelOperations), 1, required: false),
-                new CommandParameter<int>(nameof(PerftCommandRequest.UseTable), 2, required: false)
+                new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0, alias: "p",
+                    description: "Number of half moves to count", valueName: "DEPTH"),
+                new CommandParameter<int>(nameof(PerftCommandRequest.MaxParallelOperations), 1, required: false, alias: "m",
+                    description: "Number of parallel tasks (default: number of processors)", valueName: "COUNT"),
+                new CommandParameter<int>(nameof(PerftCommandRequest.UseTable), 2, required: false, alias: "t",
+                    description: "1 to use a transposition table (default: 0)", valueName: "0|1")
             ];
 
         private readonly IQueeneGame _game;

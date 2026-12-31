@@ -7,7 +7,9 @@ namespace Quenee.ConsoleApp.Commands.UndoMoveCommand
 {
     public class UndoMoveCommand : ICommand<UndoMoveCommandRequest, UndoMoveCommandResponse>
     {
-        public string Name => "Undo";
+        public string Name => "undo";
+
+        public string Description => "Takes back the last move.";
 
         public List<CommandParameterBase> Params => [];
 
@@ -26,13 +28,7 @@ namespace Quenee.ConsoleApp.Commands.UndoMoveCommand
             var hash = _game.Context.Hash;
 
             if (_game.UnmakeMove())
-            {
-                _logger.Log(LogLevel.Information, $"Move undone \r\n", "aaaa");
-                _logger.Log(LogLevel.Information, $"Board fen: {_game.Context.ToString()}");
-                _logger.Log(LogLevel.Information, $"Pieces: {_game.Context.PrintPieces()}");
-                //_logger.Log(LogLevel.Information, $"Indexes: {_game.Context.PrintPiecesIndicies()} \r\n");
-                _logger.Log(LogLevel.Information, $"Board hash: {hash} => {_game.Context.Hash} \r\n \r\n");
-            }
+                _logger.Log(LogLevel.Information, $"Move undone \r\n\r\n");
 
             return new UndoMoveCommandResponse();
         }

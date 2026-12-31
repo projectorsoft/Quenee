@@ -1,14 +1,9 @@
-﻿using System.Collections.Generic;
-
-namespace Quenee.ConsoleApp.Commands.Abstract
+﻿namespace Quenee.ConsoleApp.Commands.Abstract
 {
-    public interface ICommand<TRequest, TResponse>
+    public interface ICommand<TRequest, TResponse> : ICommandInfo
         where TRequest: CommandRequestBase
         where TResponse: CommandResponseBase
     {
-        string Name { get; }
-        List<CommandParameterBase> Params { get; }
-
         TResponse Execute(TRequest request);
     }
 }

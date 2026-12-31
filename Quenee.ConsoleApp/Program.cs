@@ -18,7 +18,8 @@ namespace Quenee.ConsoleApp
 
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-            logger.Log(LogLevel.Information, "Type command (or help to see list of available commands): \r\n");
+            logger.Log(LogLevel.Information, "Type command (or help to see list of available commands):\r\n");
+            logger.Log(LogLevel.Information, "");
 
             while (true)
             {
@@ -38,7 +39,7 @@ namespace Quenee.ConsoleApp
                 }
 
                 logger.Log(LogLevel.Information, "");
-                logger.Log(LogLevel.Information, "Type command: ");
+                //logger.Log(LogLevel.Information, "Type command: ");
             }
         }
     }

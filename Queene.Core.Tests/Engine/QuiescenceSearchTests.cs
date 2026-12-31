@@ -27,13 +27,13 @@ namespace Queene.Core.Tests.Engine
         {
             var board = CreateBoard("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
 
-            new QuiescenceSearch(board).Run(alpha, beta).Item1.Should().Be(0);
+            new QuiescenceSearch(board).Run(alpha, beta).Should().Be(0);
         }
 
         [Fact(DisplayName = "Should evaluate position with only quiet moves")]
         public void ShouldEvaluateQuietPosition()
         {
-            Run("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", 0).Item1.Should().Be(120);
+            Run("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", 0).Score.Should().Be(120);
         }
 
         [Fact(DisplayName = "Should find mate by capture")]
@@ -74,11 +74,16 @@ namespace Queene.Core.Tests.Engine
         {
             var search = new SearchEngine(CreateBoard(fen), 1);
 
-            search.Run(-Infinity, Infinity, 1).Item1.Should().Be(Infinity - 1);
+            search.Run(-Infinity, Infinity, 1).Should().Be(Infinity - 1);
         }
 
-        private (int, System.Collections.Generic.List<Core.Models.ExtendedMove>) Run(string fen, int ply) =>
-            new QuiescenceSearch(CreateBoard(fen)).Run(-Infinity, Infinity, ply);
+        private (int Score, Core.Models.Move[] Line) Run(string fen, int ply)
+        {
+            var table = new PrincipalVariationTable();
+            var score = new QuiescenceSearch(CreateBoard(fen), pv: table).Run(-Infinity, Infinity, ply);
+
+            return (score, table.Line(ply).ToArray());
+        }
 
         private Board CreateBoard(string fen)
         {

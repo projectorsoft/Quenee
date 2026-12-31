@@ -72,15 +72,20 @@ namespace Queene.Core.Tests.Engine
 
             //two plies further the same mate is only one half move away
             var board = CreateBoard(fen);
-            board.MakeMove(pv[0].Move);
-            board.MakeMove(pv[1].Move);
+            board.MakeMove(pv[0]);
+            board.MakeMove(pv[1]);
 
             table.TryGet(board.BoardContext.Hash, out var entry).Should().BeTrue();
             entry.Score.Should().Be(Infinity - 1);
         }
 
-        private (int, System.Collections.Generic.List<ExtendedMove>) Search(string fen, int depth, TranspositionTable table) =>
-            new SearchEngine(CreateBoard(fen), depth, table).Run(-Infinity, Infinity, depth);
+        private (int, Move[]) Search(string fen, int depth, TranspositionTable table)
+        {
+            var search = new SearchEngine(CreateBoard(fen), depth, table);
+            var score = search.Run(-Infinity, Infinity, depth);
+
+            return (score, search.PrincipalVariation.ToArray());
+        }
 
         private Board CreateBoard(string fen)
         {

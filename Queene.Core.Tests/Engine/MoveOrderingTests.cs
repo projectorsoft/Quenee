@@ -73,7 +73,7 @@ namespace Queene.Core.Tests.Engine
             var board = CreateBoard(fen);
             var expected = Reference(board, depth, depth);
 
-            var (score, _) = new SearchEngine(board, depth).Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth);
+            var score = new SearchEngine(board, depth).Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth);
 
             score.Should().Be(expected);
         }
@@ -84,7 +84,7 @@ namespace Queene.Core.Tests.Engine
             var ply = initialDepth - depth;
 
             if (depth == 0)
-                return new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity, ply).Item1;
+                return new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity, ply);
 
             var moves = board.GenerateMoves();
 
@@ -186,7 +186,7 @@ namespace Queene.Core.Tests.Engine
             var board = CreateBoard(fen);
             var expected = Reference(board, 0);
 
-            var (score, _) = new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity);
+            var score = new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity);
 
             score.Should().Be(expected);
         }

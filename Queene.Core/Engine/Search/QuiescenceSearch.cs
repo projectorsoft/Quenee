@@ -2,7 +2,6 @@ using Queene.Core.Consts;
 using Queene.Core.Enums;
 using Queene.Core.Models;
 using System;
-using System.Collections.Generic;
 
 namespace Queene.Core.Engine.Search
 {
@@ -13,13 +12,15 @@ namespace Queene.Core.Engine.Search
 
         private readonly Board _board;
         private readonly SearchStats _stats;
+        private readonly PrincipalVariationTable _pv;
 
         /// <param name="board">Position to search</param>
         /// <param name="stats">Optional, counts the searched positions</param>
-        public QuiescenceSearch(Board board, SearchStats stats = null)
+        public QuiescenceSearch(Board board, SearchStats stats = null, PrincipalVariationTable pv = null)
         {
             _board = board;
             _stats = stats ?? new SearchStats();
+            _pv = pv ?? new PrincipalVariationTable();
         }
 
         /// <summary>
@@ -28,11 +29,12 @@ namespace Queene.Core.Engine.Search
         /// <param name="alpha">Lower bound</param>
         /// <param name="beta">Upper bound</param>
         /// <param name="ply">Distance from the root, a shorter mate has a better score</param>
-        public (int, List<ExtendedMove>) Run(int alpha, int beta, int ply = 0) => Search(alpha, beta, ply, 0);
+        public int Run(int alpha, int beta, int ply = 0) => Search(alpha, beta, ply, 0);
 
-        private (int, List<ExtendedMove>) Search(int alpha, int beta, int ply, int quiescencePly)
+        private int Search(int alpha, int beta, int ply, int quiescencePly)
         {
             _stats.NodesSearched++;
+            _pv.Clear(ply);
 
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
             int count = _board.GenerateMoves(moves, MoveGenerationTypeEnum.OnlyCaptures);
@@ -46,7 +48,7 @@ namespace Queene.Core.Engine.Search
 
             //without a capture or an evasion to search, the other moves are only counted
             if (count == 0 && (searchEvasions || _board.CountMoves() == 0))
-                return (isCheck ? -(SearchEngine.Infinity - ply) : 0, []);
+                return isCheck ? -(SearchEngine.Infinity - ply) : 0;
 
             int bestScore = -SearchEngine.Infinity;
 
@@ -56,28 +58,26 @@ namespace Queene.Core.Engine.Search
                 bestScore = Evaluation.Evaluation.Evaluate(_board.BoardContext);
 
                 if (bestScore >= beta)
-                    return (bestScore, []);
+                    return bestScore;
 
                 if (bestScore > alpha)
                     alpha = bestScore;
             }
-
-            List<ExtendedMove> pv = [];
 
             Span<int> scores = stackalloc int[count];
             MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores[..count]);
 
             for (int i = 0; i < count; i++)
             {
-                var extMove = _board.MakeMove(MoveOrdering.PickBest(moves[..count], scores, i));
+                var move = MoveOrdering.PickBest(moves[..count], scores, i);
+                var extMove = _board.MakeMove(move);
 
-                var (currentScore, currentPv) = Search(-beta, -alpha, ply + 1, quiescencePly + 1);
-                var score = -currentScore;
+                var score = -Search(-beta, -alpha, ply + 1, quiescencePly + 1);
 
                 _board.UnmakeMove(extMove);
 
                 if (score >= beta)
-                    return (score, []);
+                    return score;
 
                 if (score > bestScore)
                     bestScore = score;
@@ -85,13 +85,11 @@ namespace Queene.Core.Engine.Search
                 if (score > alpha)
                 {
                     alpha = score;
-
-                    pv = [extMove];
-                    pv.AddRange(currentPv);
+                    _pv.Update(ply, move);
                 }
             }
 
-            return (bestScore, pv);
+            return bestScore;
         }
     }
 }

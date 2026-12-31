@@ -1,6 +1,6 @@
+using Queene.Core.Consts;
 using Queene.Core.Models;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +31,7 @@ namespace Queene.Core.Engine.Search
         /// </summary>
         public long NodesSearched { get; private set; }
 
-        private readonly record struct RootResult(ExtendedMove Move, int Score, bool IsExact);
+        private readonly record struct RootResult(ExtendedMove Move, int Score, bool IsExact, Move[] Line);
 
         /// <param name="depth">Number of half moves to search, at least one</param>
         /// <param name="useTranspositionTable">Share results of searched positions between threads and depths</param>
@@ -59,9 +59,13 @@ namespace Queene.Core.Engine.Search
             for (int i = 0; i < moves.Length; i++)
                 MoveOrdering.PickBest(moves, scores, i);
 
+            //principal variation after every root move, found by the previous depth
+            var lines = new Move[moves.Length][];
+
             for (int current = 1; ; current++)
             {
-                var results = SearchRootMoves(boards, moves, current, table, isLast: current == depth);
+                var results = SearchRootMoves(boards, moves, lines, current, table, isLast: current == depth);
+
                 var best = results.Max(x => x.Score);
 
                 //the sort is stable: moves with the best score go first, the others keep their order
@@ -78,10 +82,11 @@ namespace Queene.Core.Engine.Search
                 }
 
                 moves = ordered.Select(i => moves[i]).ToArray();
+                lines = ordered.Select(i => results[i].Line).ToArray();
             }
         }
 
-        private RootResult[] SearchRootMoves(Board[] boards, Move[] moves, int depth, TranspositionTable table, bool isLast)
+        private RootResult[] SearchRootMoves(Board[] boards, Move[] moves, Move[][] lines, int depth, TranspositionTable table, bool isLast)
         {
             var results = new RootResult[moves.Length];
             var alpha = -SearchEngine.Infinity;
@@ -90,15 +95,22 @@ namespace Queene.Core.Engine.Search
             void Search(Board board, int index, int window)
             {
                 var extMove = board.MakeMove(moves[index]);
-                var engine = new SearchEngine(board, depth - 1, table);
-                var (childScore, pv) = engine.Run(-SearchEngine.Infinity, -window, depth - 1);
+                var engine = new SearchEngine(board, depth - 1, table, lines[index]);
+                var isFirst = window == -SearchEngine.Infinity;
+                //moves after the first one are searched with a null window at first, as in the principal variation search
+                var score = -engine.Run(isFirst ? -SearchEngine.Infinity : -window - 1, -window, depth - 1);
+
+                //the move is not worse than the best one, so its score is needed
+                if (!isFirst && score > window)
+                    score = -engine.Run(-SearchEngine.Infinity, -window, depth - 1);
+
+                var line = engine.PrincipalVariation.ToArray();
                 board.UnmakeMove(extMove);
 
-                var score = -childScore;
                 //below the window the search only proves that the move is not better than that
-                var isExact = window == -SearchEngine.Infinity || score > window;
+                var isExact = isFirst || score > window;
 
-                results[index] = new RootResult(extMove, score, isExact);
+                results[index] = new RootResult(extMove, score, isExact, line);
                 Interlocked.Add(ref nodes, engine.Stats.NodesSearched);
 
                 int seen;
@@ -106,7 +118,7 @@ namespace Queene.Core.Engine.Search
                     Interlocked.CompareExchange(ref alpha, score, seen);
 
                 if (isLast)
-                    OnPrintResults?.Invoke(moves[index].ToString(), score, isExact ? Format(pv) : "", !isExact);
+                    OnPrintResults?.Invoke(moves[index].ToString(), score, isExact ? Format(line) : "", !isExact);
             }
 
             Search(boards[0], 0, -SearchEngine.Infinity);
@@ -126,7 +138,8 @@ namespace Queene.Core.Engine.Search
             return results;
         }
 
-        private static string Format(List<ExtendedMove> pv) =>
-            string.Concat(pv.Select(m => $"{m}, ")).TrimEnd(',');
+        private static string Format(Move[] line) => string.Join(", ", line.Select(m =>
+            BoardConsts.SQUARES_NAMES[m.GetFromSquare()] + BoardConsts.SQUARES_NAMES[m.GetToSquare()]));
+
     }
 }

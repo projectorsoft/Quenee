@@ -80,7 +80,7 @@ namespace Queene.Core.Tests.Engine
             return board.GenerateMoves().ToDictionary(move => move.ToString(), move =>
             {
                 var extMove = board.MakeMove(move);
-                var (score, _) = new SearchEngine(board, depth - 1).Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth - 1);
+                var score = new SearchEngine(board, depth - 1).Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth - 1);
                 board.UnmakeMove(extMove);
 
                 return -score;

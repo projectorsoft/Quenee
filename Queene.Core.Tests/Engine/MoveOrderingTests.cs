@@ -13,8 +13,8 @@ namespace Queene.Core.Tests.Engine
     public class MoveOrderingTests : TestsBase
     {
         [Theory(DisplayName = "Should order captures by victim and then by attacker")]
-        //pawn, knight and queen can take the queen on d5, then the queen can take the rook on h5
-        [InlineData("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1", "E4-D5 C3-D5 D1-D5 D1-H5")]
+        //pawn, knight and queen can take the queen on d5, the queen could also take the rook on h5, but that loses the queen
+        [InlineData("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1", "E4-D5 C3-D5 D1-D5")]
         //en passant takes a pawn
         [InlineData("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "E5-D6")]
         //the king is the most valuable attacker
@@ -115,7 +115,7 @@ namespace Queene.Core.Tests.Engine
             MoveOrdering.ScoreMoves(board.BoardContext, moves, scores, killers: killers);
             var ordered = Enumerable.Range(0, moves.Length).Select(i => MoveOrdering.PickBest(moves, scores, i).ToString()).ToList();
 
-            ordered.Take(6).Should().Equal("E4-D5", "C3-D5", "D1-D5", "D1-H5", "E1-F2", "C3-B5");
+            ordered.Take(6).Should().Equal("E4-D5", "C3-D5", "D1-D5", "E1-F2", "C3-B5", "D1-H5");
         }
 
         [Fact(DisplayName = "Should keep two different newest killer moves of every ply")]
@@ -154,7 +154,7 @@ namespace Queene.Core.Tests.Engine
             MoveOrdering.ScoreMoves(board.BoardContext, moves, scores, killers: (Find("E1-F2"), default), history: history);
             var ordered = Enumerable.Range(0, moves.Length).Select(i => MoveOrdering.PickBest(moves, scores, i).ToString()).ToList();
 
-            ordered.Take(7).Should().Equal("E4-D5", "C3-D5", "D1-D5", "D1-H5", "E1-F2", "D1-C2", "D1-D2");
+            ordered.Take(7).Should().Equal("E4-D5", "C3-D5", "D1-D5", "E1-F2", "D1-H5", "D1-C2", "D1-D2");
         }
 
         [Fact(DisplayName = "Should add squared depth to history of the player and halve all scores at the limit")]

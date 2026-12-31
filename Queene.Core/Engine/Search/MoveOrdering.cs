@@ -9,6 +9,7 @@ namespace Queene.Core.Engine.Search
     /// Scores moves so that the likely good ones are searched first and alpha-beta cuts off sooner,
     /// see https://www.chessprogramming.org/Move_Ordering
     /// Captures are ordered by MVV-LVA: most valuable victim first, then least valuable attacker.
+    /// Captures which lose material by static exchange evaluation are searched after the killer moves.
     /// </summary>
     public static class MoveOrdering
     {
@@ -22,6 +23,7 @@ namespace Queene.Core.Engine.Search
         private const int HashMoveScore = 3_000_000;
         private const int CaptureScore = 2_000_000; //also queen promotions, MVV-LVA is added
         private const int KillerScore = 1_000_000;
+        private const int LosingCaptureScore = 900_000; //MVV-LVA is added, above every history score
 
         /// <returns>Positive for captures and queen promotions, zero for quiet moves, negative for underpromotions</returns>
         public static int Score(BoardContext context, Move move)
@@ -73,7 +75,7 @@ namespace Queene.Core.Engine.Search
                 var score = Score(context, move);
 
                 if (score > 0)
-                    score += CaptureScore;
+                    score += IsLosingCapture(context, move) ? LosingCaptureScore : CaptureScore;
                 else if (score == 0 && move == killers.First)
                     score = KillerScore + 1;
                 else if (score == 0 && move == killers.Second)
@@ -83,6 +85,18 @@ namespace Queene.Core.Engine.Search
 
                 scores[i] = score;
             }
+        }
+
+        private static bool IsLosingCapture(BoardContext context, Move move)
+        {
+            if (move.GetMoveType() != MoveTypeEnum.Move)
+                return false;
+
+            var victim = context.GetPieceType(move.GetToSquare(), context.Player.Oponnent);
+
+            //taking a piece which is worth at least as much can not lose material, no need to look further
+            return StaticExchangeEvaluation.Value(victim) < StaticExchangeEvaluation.Value(context.Squares[move.GetFromSquare()])
+                && StaticExchangeEvaluation.Evaluate(context, move) < 0;
         }
 
         /// <summary>

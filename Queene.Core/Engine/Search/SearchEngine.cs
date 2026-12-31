@@ -18,6 +18,10 @@ namespace Queene.Core.Engine.Search
         private const int NullMoveReduction = 2;
         private const int NullMoveMinDepth = 3;
 
+        //depth reduction of the search which looks for a first move when none is known
+        private const int InternalDeepeningReduction = 2;
+        public const int InternalDeepeningMinDepth = 4;
+
         private readonly Board _board;
         private readonly QuiescenceSearch _quiescenceSearch;
         private readonly int _initialDepth;
@@ -27,6 +31,7 @@ namespace Queene.Core.Engine.Search
         private readonly PrincipalVariationTable _pv = new();
         private readonly Move[] _previousPv;
         private readonly bool _useNullMove;
+        private readonly int _internalDeepeningMinDepth;
 
         //true while the position is reached by the moves of the previous line
         private bool _followPv = true;
@@ -43,8 +48,9 @@ namespace Queene.Core.Engine.Search
         /// <param name="table">Optional, can be shared with other engines</param>
         /// <param name="previousPv">Optional principal variation of a shallower search, its moves are searched first</param>
         /// <param name="useNullMove">Skip positions which are good enough even without making a move</param>
+        /// <param name="internalDeepeningMinDepth">Smallest depth at which a shallower search looks for the first move</param>
         public SearchEngine(Board board, int initialDepth, TranspositionTable table = null, Move[] previousPv = null,
-            bool useNullMove = true)
+            bool useNullMove = true, int internalDeepeningMinDepth = InternalDeepeningMinDepth)
 
 
         {
@@ -55,6 +61,7 @@ namespace Queene.Core.Engine.Search
             _killers = new KillerMoves(initialDepth);
             _previousPv = previousPv ?? [];
             _useNullMove = useNullMove;
+            _internalDeepeningMinDepth = internalDeepeningMinDepth;
         }
 
         /// <summary>
@@ -118,8 +125,13 @@ namespace Queene.Core.Engine.Search
                 return beta;
             }
 
-            Span<int> scores = stackalloc int[count];
             var firstMove = pvMove.IsNullMove() ? hashMove : pvMove;
+
+            //internal iterative deepening, only where the exact score is needed
+            if (firstMove.IsNullMove() && depth >= _internalDeepeningMinDepth && beta - alpha > 1)
+                firstMove = FindFirstMove(alpha, beta, depth, ply);
+
+            Span<int> scores = stackalloc int[count];
             MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, firstMove, _killers.Get(ply), _history);
 
             int bestScore = -Infinity;
@@ -187,6 +199,24 @@ namespace Queene.Core.Engine.Search
                 Store(hash, alpha, depth, ply, BoundType.Upper, hashMove);
 
             return alpha;
+        }
+
+        /// <summary>
+        /// Best move of a shallower search of the position,
+        /// see https://www.chessprogramming.org/Internal_Iterative_Deepening
+        /// </summary>
+        private Move FindFirstMove(int alpha, int beta, int depth, int ply)
+        {
+            _followPv = false;
+            Search(alpha, beta, Math.Max(0, depth - InternalDeepeningReduction), ply, false);
+
+            var line = _pv.Line(ply);
+            var move = line.IsEmpty ? default : line[0];
+
+            //the line of the shallower search is not a result of this one
+            _pv.Clear(ply);
+
+            return move;
         }
 
         private bool CanTryNullMove(int beta, int alpha, int depth)

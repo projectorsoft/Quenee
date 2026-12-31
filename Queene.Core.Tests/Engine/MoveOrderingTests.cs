@@ -48,6 +48,61 @@ namespace Queene.Core.Tests.Engine
             Ordered(board, moves).Should().BeEquivalentTo(moves);
         }
 
+        [Fact(DisplayName = "Should put the hash move first")]
+        public void ShouldOrderHashMoveFirst()
+        {
+            var board = CreateBoard("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1");
+            var moves = board.GenerateMoves();
+            var hashMove = moves.First(m => m.ToString() == "E1-F2");
+            var scores = new int[moves.Length];
+
+            MoveOrdering.ScoreMoves(board.BoardContext, moves, scores, hashMove);
+
+            MoveOrdering.PickBest(moves, scores, 0).Should().Be(hashMove);
+            MoveOrdering.PickBest(moves, scores, 1).ToString().Should().Be("E4-D5");
+        }
+
+        [Theory(DisplayName = "Should not change the result of the main search")]
+        [InlineData("4k3/8/8/3q3r/4P3/2N5/8/3QK3 w - - 0 1", 3)]
+        [InlineData("4k3/8/2p5/3p4/2B1N3/8/8/3RK3 w - - 0 1", 3)]
+        [InlineData("4k3/1P6/8/2n5/8/8/6p1/4K2R w - - 0 1", 3)]
+        [InlineData("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 3)]
+        [InlineData("7k/8/8/8/8/8/R7/1R4K1 w - - 0 1", 3)]
+        public void ShouldNotChangeSearchResult(string fen, int depth)
+        {
+            var board = CreateBoard(fen);
+            var expected = Reference(board, depth, depth);
+
+            var (score, _) = new SearchEngine(board, depth).Run(-SearchEngine.Infinity, SearchEngine.Infinity, depth);
+
+            score.Should().Be(expected);
+        }
+
+        //negamax without pruning and ordering
+        private static int Reference(Board board, int depth, int initialDepth)
+        {
+            var ply = initialDepth - depth;
+
+            if (depth == 0)
+                return new QuiescenceSearch(board).Run(-SearchEngine.Infinity, SearchEngine.Infinity, ply).Item1;
+
+            var moves = board.GenerateMoves();
+
+            if (moves.Length == 0)
+                return board.BoardContext.IsCheck ? -(SearchEngine.Infinity - ply) : 0;
+
+            var best = -SearchEngine.Infinity;
+
+            foreach (var move in moves)
+            {
+                var extMove = board.MakeMove(move);
+                best = Math.Max(best, -Reference(board, depth - 1, initialDepth));
+                board.UnmakeMove(extMove);
+            }
+
+            return best;
+        }
+
         [Theory(DisplayName = "Should not change the result of quiescence search")]
         [InlineData("4k3/8/8/3q4/4P3/2N5/8/3QK2r w - - 0 1")]
         [InlineData("4k3/8/2p5/3p4/2B1N3/8/8/3RK3 w - - 0 1")]

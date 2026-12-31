@@ -76,7 +76,8 @@ namespace Queene.Core.Engine.Search
                 return (result, []);
             }
 
-            MoveToFront(moves[..count], hashMove);
+            Span<int> scores = stackalloc int[count];
+            MoveOrdering.ScoreMoves(_board.BoardContext, moves[..count], scores, hashMove);
 
             List<ExtendedMove> pv = [];
             int bestScore = -Infinity;
@@ -85,7 +86,8 @@ namespace Queene.Core.Engine.Search
 
             for (int i = 0; i < count; i++)
             {
-                var extMove = _board.MakeMove(moves[i]);
+                var move = MoveOrdering.PickBest(moves[..count], scores, i);
+                var extMove = _board.MakeMove(move);
 
                 var (currentScore, currentPv) = Run(-beta, -alpha, depth - 1);
 
@@ -96,14 +98,14 @@ namespace Queene.Core.Engine.Search
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    bestMove = moves[i];
+                    bestMove = move;
                     pv = [extMove]; //best move [PV]
                     pv.AddRange(currentPv);
                 }
 
                 if (score >= beta)
                 {
-                    Store(hash, beta, depth, ply, BoundType.Lower, moves[i]);
+                    Store(hash, beta, depth, ply, BoundType.Lower, move);
                     return (beta, pv); //cut off
                 }
 
@@ -130,14 +132,5 @@ namespace Queene.Core.Engine.Search
 
         private static int FromTableScore(int score, int ply) =>
             score > MateThreshold ? score - ply : score < -MateThreshold ? score + ply : score;
-
-        //the move is used only when it is one of the generated ones, the table may hold a colliding position
-        private static void MoveToFront(Span<Move> moves, Move move)
-        {
-            var index = moves.IndexOf(move);
-
-            if (index > 0)
-                (moves[0], moves[index]) = (moves[index], moves[0]);
-        }
     }
 }

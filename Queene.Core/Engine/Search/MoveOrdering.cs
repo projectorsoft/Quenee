@@ -18,6 +18,9 @@ namespace Queene.Core.Engine.Search
         //greater than any attacker rank, so the victim always decides first
         private const int VictimWeight = 8;
 
+        //above every other score
+        private const int HashMoveScore = 1000;
+
         /// <returns>Positive for captures and queen promotions, zero for quiet moves, negative for underpromotions</returns>
         public static int Score(BoardContext context, Move move)
         {
@@ -42,10 +45,17 @@ namespace Queene.Core.Engine.Search
         /// <summary>
         /// Has to be called before any of the moves is made
         /// </summary>
-        public static void ScoreMoves(BoardContext context, ReadOnlySpan<Move> moves, Span<int> scores)
+        /// <param name="context">Position the moves belong to</param>
+        /// <param name="moves">Generated moves</param>
+        /// <param name="scores">Receives a score for every move</param>
+        /// <param name="hashMove">
+        /// Best move of the transposition table, searched first. Ignored when it is not one of the moves,
+        /// as the table may hold a colliding position.
+        /// </param>
+        public static void ScoreMoves(BoardContext context, ReadOnlySpan<Move> moves, Span<int> scores, Move hashMove = default)
         {
             for (int i = 0; i < moves.Length; i++)
-                scores[i] = Score(context, moves[i]);
+                scores[i] = moves[i] == hashMove ? HashMoveScore : Score(context, moves[i]);
         }
 
         /// <summary>

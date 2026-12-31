@@ -13,7 +13,8 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
 
         public List<CommandParameterBase> Params => [
                 new CommandParameter<int>(nameof(PerftCommandRequest.Ply), 0),
-                new CommandParameter<int>(nameof(PerftCommandRequest.MaxParallelOperations), 1, required: false)
+                new CommandParameter<int>(nameof(PerftCommandRequest.MaxParallelOperations), 1, required: false),
+                new CommandParameter<int>(nameof(PerftCommandRequest.UseTable), 2, required: false)
             ];
 
         private readonly IQueeneGame _game;
@@ -28,7 +29,7 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
 
         public PerftCommandResponse Execute(PerftCommandRequest request)
         {
-            _logger.Log(LogLevel.Information, $"Running perft using {request.MaxParallelOperations} tasks \r\n");
+            _logger.Log(LogLevel.Information, $"Running perft using {request.MaxParallelOperations} tasks{(request.UseTable != 0 ? " and a transposition table" : "")} \r\n");
 
             var perft = new ParallelPerft(_game);
             perft.OnPrintResults += PrintMoves;
@@ -36,7 +37,7 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
             var stopwatch = new Stopwatch();
             stopwatch.Start();
 
-            var movesCount = perft.RunInParallel(request.Ply, request.MaxParallelOperations);
+            var movesCount = perft.RunInParallel(request.Ply, request.MaxParallelOperations, request.UseTable != 0);
 
             stopwatch.Stop();
 

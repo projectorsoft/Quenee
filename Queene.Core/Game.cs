@@ -28,7 +28,6 @@ namespace Queene.Core
         {
             SquaresBetweenMasksGeneratorHelper.GenerateMasksBeetwenSquares();
             MovesContainer.InitMovesMasks(magicsBinaryPersister);
-            PerftTranspositionTable.Init();
 
             if (zorbistHash == null)
                 throw new ArgumentNullException("Missing Zorbis hash");

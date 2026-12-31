@@ -7,5 +7,8 @@ namespace Quenee.ConsoleApp.Commands.PerftCommand
     {
         public int Ply { get; set; }
         public int MaxParallelOperations { get; set; } = Environment.ProcessorCount;
+
+        //1 to use a transposition table
+        public int UseTable { get; set; }
     }
 }

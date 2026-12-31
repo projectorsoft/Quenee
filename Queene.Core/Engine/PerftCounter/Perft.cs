@@ -1,30 +1,34 @@
-﻿using Queene.Core.Consts;
+using Queene.Core.Consts;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating.Hashing;
 using System;
 
 namespace Queene.Core.Engine.PerftCounter
 {
-    public class Perft
+    /// <param name="board">Board with the position to count moves of</param>
+    /// <param name="table">
+    /// Optional, avoids counting repeated positions again. Leave it out to verify move generation,
+    /// as it relies on the position hash.
+    /// </param>
+    public class Perft(Board board, PerftTranspositionTable table = null)
     {
-        private readonly Board _board;
-
-        public Perft(Board board)
-        {
-            _board = board;
-        }
+        private readonly Board _board = board;
+        private readonly PerftTranspositionTable _table = table;
 
         public ulong Run(int depth)
         {
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
-            int count = _board.GenerateMoves(moves);
 
+            //counting moves is cheaper than a table lookup
             if (depth == 1)
-                return (ulong)count;
+                return (ulong)_board.GenerateMoves(moves);
 
-            //if (PerftTranspositionTable.TryGet(_board.BoardContext.Hash, depth, out ulong cachedNodes))
-            //    return cachedNodes;
+            var hash = _board.BoardContext.Hash;
 
+            if (_table != null && _table.TryGet(hash, depth, out ulong cachedNodes))
+                return cachedNodes;
+
+            int count = _board.GenerateMoves(moves);
             ulong nodes = 0;
 
             for (int i = 0; i < count; i++)
@@ -36,7 +40,7 @@ namespace Queene.Core.Engine.PerftCounter
                 _board.UnmakeMove(extMove);
             }
 
-            //PerftTranspositionTable.Store(_board.BoardContext.Hash, depth, nodes);
+            _table?.Store(hash, depth, nodes);
 
             return nodes;
         }

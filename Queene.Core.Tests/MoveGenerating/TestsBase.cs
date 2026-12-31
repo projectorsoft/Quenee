@@ -25,7 +25,6 @@ namespace Queene.Core.Tests.MoveGenerating
             _magicsBinaryPersister = new MagicsBinaryPersisterService();
             SquaresBetweenMasksGeneratorHelper.GenerateMasksBeetwenSquares();
             MovesContainer.InitMovesMasks(_magicsBinaryPersister);
-            PerftTranspositionTable.Init();
             _boardStateConverter = new BoardStateToFenConverter();
             _bitBoardContextConverter = new BitBoardContextConverter(_boardStateConverter);
 

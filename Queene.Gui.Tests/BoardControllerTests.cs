@@ -7,6 +7,7 @@ using Queene.Core.Enums;
 using Queene.Core.Magics;
 using Queene.Core.MovesGenerating.Hashing;
 using Queene.Gui.Chessboard;
+using Queene.Gui.Popups;
 using Queene.Gui.Session;
 using System;
 using System.Linq;
@@ -102,17 +103,48 @@ namespace Queene.Gui.Tests
 
             _board.Animation.Captured.Value.Square.Should().Be(Square(captured));
         }
+        [Theory(DisplayName = "Should let the promoted piece be chosen")]
+        [InlineData("7k/4P3/8/8/8/8/8/4K3 w - - 0 1", "e7", "e8", "e8", PieceTypeEnum.Queen)]
+        [InlineData("7k/4P3/8/8/8/8/8/4K3 w - - 0 1", "e7", "e8", "e7", PieceTypeEnum.Knight)]
+        [InlineData("7k/4P3/8/8/8/8/8/4K3 w - - 0 1", "e7", "e8", "e6", PieceTypeEnum.Rook)]
+        [InlineData("4k3/8/8/8/8/8/3p4/7K b - - 0 1", "d2", "d1", "d4", PieceTypeEnum.Bishop)]
+        public void ShouldPromote(string fen, string from, string to, string choice, PieceTypeEnum expected)
+        {
+            SetPosition(fen);
+            var isWhite = _session.IsWhiteToMove;
 
-        [Fact(DisplayName = "Should promote to a queen")]
-        public void ShouldPromote()
+            Click(from, to);
+
+            _board.PromotionChoices.Should().HaveCount(4);
+            _session.LastMove.Should().BeNull();
+
+            Click(choice);
+
+            _session.PieceAt(Square(to)).Should().Be((expected, isWhite));
+            _board.PromotionChoices.Should().BeEmpty();
+            _board.Animation.Slides[0].Piece.Type.Should().Be(PieceTypeEnum.Pawn);
+        }
+
+        [Fact(DisplayName = "Should give up the promotion on a click next to the choices")]
+        public void ShouldCancelPromotion()
         {
             SetPosition("7k/4P3/8/8/8/8/8/4K3 w - - 0 1");
 
-            Click("e7", "e8");
+            Click("e7", "e8", "a1");
 
-            _session.PieceAt(Square("e8")).Should().Be((PieceTypeEnum.Queen, true));
-            _board.Animation.Slides[0].Piece.Type.Should().Be(PieceTypeEnum.Pawn);
+            _board.PromotionChoices.Should().BeEmpty();
+            _board.Selected.Should().BeNull();
+            _session.LastMove.Should().BeNull();
         }
+
+        [Theory(DisplayName = "Should tell how the game has ended")]
+        [InlineData(GameStatus.Checkmate, true, "Checkmate. Black wins.")]
+        [InlineData(GameStatus.Checkmate, false, "Checkmate. White wins.")]
+        [InlineData(GameStatus.Stalemate, true, "Stalemate. The game is a draw.")]
+        [InlineData(GameStatus.Check, true, null)]
+        [InlineData(GameStatus.Playing, false, null)]
+        public void ShouldDescribeGameOver(GameStatus status, bool isWhiteToMove, string expected) =>
+            GameOver.Message(status, isWhiteToMove).Should().Be(expected);
 
         [Fact(DisplayName = "Should put the squares of the board in the window, white at the bottom")]
         public void ShouldLayOutSquares()
@@ -152,6 +184,11 @@ namespace Queene.Gui.Tests
         {
             SetPosition(fen);
             Click(from, to);
+
+            //a queen
+            if (_board.PromotionChoices.Count > 0)
+                Click(to);
+
             var captured = _board.Animation.Captured;
 
             _board.Undo();

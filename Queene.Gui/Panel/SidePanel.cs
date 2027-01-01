@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Myra.Graphics2D.UI;
 using Queene.Gui.Chessboard;
 using Queene.Gui.Session;
+using System;
 using System.Globalization;
 
 namespace Queene.Gui.Panel
@@ -34,7 +35,7 @@ namespace Queene.Gui.Panel
         //the end of the list is known only after Myra has laid it out
         private bool _scrollToEnd;
 
-        public SidePanel(BoardController board)
+        public SidePanel(BoardController board, Action showSetPosition)
         {
             _session = board.Session;
 
@@ -53,9 +54,8 @@ namespace Queene.Gui.Panel
             history.Widgets.Add(_undo);
             history.Widgets.Add(_redo);
 
-            //waits for the popup with the input
             var setPosition = CreateButton("Set FEN");
-            SetEnabled(setPosition, false);
+            setPosition.Click += (_, _) => showSetPosition();
 
             _moves.ColumnsProportions.Add(new Proportion(ProportionType.Pixels, NumberWidth));
             _moves.ColumnsProportions.Add(new Proportion(ProportionType.Part, 1));

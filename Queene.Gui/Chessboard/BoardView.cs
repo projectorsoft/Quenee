@@ -25,6 +25,7 @@ namespace Queene.Gui.Chessboard
         private static readonly Color Selection = new Color(40, 130, 230) * 0.5f;
         private static readonly Color Target = new Color(20, 110, 60) * 0.6f;
         private static readonly Color Check = new Color(230, 40, 40) * 0.65f;
+        private static readonly Color Shade = Color.Black * 0.45f;
 
         private readonly PieceSprites _sprites;
         private readonly Shapes _shapes;
@@ -49,6 +50,7 @@ namespace Queene.Gui.Chessboard
             DrawSquares(spriteBatch, board, layout);
             DrawPieces(spriteBatch, board, layout);
             DrawTargets(spriteBatch, board, layout);
+            DrawPromotionChoices(spriteBatch, board, layout);
 
             spriteBatch.End();
         }
@@ -153,6 +155,21 @@ namespace Queene.Gui.Chessboard
         {
             foreach (var target in board.Targets)
                 spriteBatch.Draw(board.Session.PieceAt(target) == null ? _dot : _ring, layout.Square(target), Target);
+        }
+
+        private void DrawPromotionChoices(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
+        {
+            if (board.PromotionChoices.Count == 0)
+                return;
+
+            var squares = new Rectangle(layout.Left, layout.Top, layout.Size, layout.Size);
+            spriteBatch.Draw(_shapes.Pixel, squares, Shade);
+
+            foreach (var (square, piece) in board.PromotionChoices)
+            {
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(square), LightSquare);
+                _sprites.Draw(spriteBatch, piece, Position(layout, square), layout.SquareSize);
+            }
         }
 
         private static Vector2 Position(BoardLayout layout, int square) => layout.Square(square).Location.ToVector2();

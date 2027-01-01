@@ -8,6 +8,7 @@ using Queene.Core.Magics;
 using Queene.Core.MovesGenerating.Hashing;
 using Queene.Gui.Chessboard;
 using Queene.Gui.Panel;
+using Queene.Gui.Popups;
 using Queene.Gui.Session;
 
 namespace Queene.Gui
@@ -35,6 +36,7 @@ namespace Queene.Gui
         private BoardView _boardView;
         private Shapes _shapes;
         private SidePanel _panel;
+        private PopupManager _popups;
         private ButtonState _previousButton;
         private bool _isHandShown;
 
@@ -61,7 +63,15 @@ namespace Queene.Gui
             _spriteBatch = new SpriteBatch(GraphicsDevice);
             _shapes = new Shapes(GraphicsDevice);
             _boardView = new BoardView(GraphicsDevice, _shapes);
-            _panel = new SidePanel(_board);
+            //the characters come from the system, which knows the layout of the keyboard. Keys like backspace are read by Myra.
+            _desktop.HasExternalTextInput = true;
+            Window.TextInput += (_, e) =>
+            {
+                if (!char.IsControl(e.Character))
+                    _desktop.OnChar(e.Character);
+            };
+            _popups = new PopupManager(_desktop, _board.Session);
+            _panel = new SidePanel(_board, _popups.ShowSetPosition);
             _desktop.Root = new Myra.Graphics2D.UI.Panel();
             ((Myra.Graphics2D.UI.Panel)_desktop.Root).Widgets.Add(_panel.Controls);
         }
@@ -71,12 +81,13 @@ namespace Queene.Gui
             var mouse = Mouse.GetState();
 
             //once for every press, and not for the one which brings the window to the front
-            if (IsActive && mouse.LeftButton == ButtonState.Pressed && _previousButton == ButtonState.Released
+            if (IsActive && !_popups.IsOpen && mouse.LeftButton == ButtonState.Pressed && _previousButton == ButtonState.Released
                 && Layout.SquareAt(mouse.Position) is int square)
                 _board.Click(square);
 
             _previousButton = mouse.LeftButton;
             _board.Update(gameTime.ElapsedGameTime);
+            _popups.Update(_board.Animation != null);
 
             base.Update(gameTime);
         }
@@ -104,7 +115,7 @@ namespace Queene.Gui
         //after Myra, which sets the cursor for its controls
         private void ShowCursor()
         {
-            var isOverPiece = IsActive && Layout.SquareAt(Mouse.GetState().Position) is int square
+            var isOverPiece = IsActive && !_popups.IsOpen && Layout.SquareAt(Mouse.GetState().Position) is int square
                 && _board.Session.PieceAt(square) != null;
 
             if (isOverPiece)

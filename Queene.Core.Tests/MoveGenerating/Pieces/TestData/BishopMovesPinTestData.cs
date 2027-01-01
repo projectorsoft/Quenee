@@ -16,7 +16,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
             };
             //File pin
             yield return new object[] {
-                "8/5Q2/8/8/8/5b2/5k2/3K4 b - - 0 1",
+                "8/5Q2/8/8/8/5b2/5k2/2K5 b - - 0 1",
                 new List<Move>()
             };
             //Rank pin

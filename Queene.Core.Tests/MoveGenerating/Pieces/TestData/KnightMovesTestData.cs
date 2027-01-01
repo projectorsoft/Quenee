@@ -36,7 +36,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
                 new List<Move> { }
             };
             yield return new object[] {
-                "N7/2K5/1B6/8/3k4/8/8/8 w - - 0 1",
+                "N7/2K5/1B6/8/8/3k4/8/8 w - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
@@ -134,7 +134,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
                 new List<Move> { }
             };
             yield return new object[] {
-                "8/8/8/8/4R1B1/1k1R3Q/5N2/3P3K w - - 0 1",
+                "8/8/k7/8/4R1B1/3R3Q/5N2/3R3K w - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
@@ -146,11 +146,11 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
                 new List<Move> { }
             };
             yield return new object[] {
-                "2R5/N6B/2K5/1R6/8/1k6/8/8 w - - 0 1",
+                "2R5/N6B/2K5/1R6/8/8/8/k7 w - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
-                "1B6/2R5/N7/2K5/1R6/1k6/8/8 w - - 0 1",
+                "1B6/2R5/N7/2K5/1R6/8/8/k7 w - - 0 1",
                 new List<Move> { }
             };
             // All possible directions
@@ -170,7 +170,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
             };
             // All possible directions + blocking own pieces
             yield return new object[] {
-                "8/3B1R2/2K3P1/4N3/2R3P1/1k1Q1B2/8/8 w - - 0 1",
+                "8/3B1R2/2K3P1/4N3/2R3P1/3Q1B2/8/k7 w - - 0 1",
                 new List<Move> { }
             };
             //Second rank and file (all corners)
@@ -210,11 +210,11 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
             };
             //Second rank and file (all corners) + blocking own pieces
             yield return new object[] {
-                "8/8/8/8/5R1B/1k2Q3/6N1/4K3 w - - 0 1",
+                "8/8/8/8/5R1B/4Q3/6N1/k3K3 w - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
-                "8/8/8/8/4R1B1/1k1Q3P/5N2/3K3R w - - 0 1",
+                "8/8/8/8/4R1B1/3Q3P/5N2/k2K3R w - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {

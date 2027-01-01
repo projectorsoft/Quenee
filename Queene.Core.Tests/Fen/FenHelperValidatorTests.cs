@@ -52,7 +52,7 @@ namespace Queene.Core.Tests.Fen
 
         [Theory(DisplayName = "Should accept all pieces of both colours")]
         [InlineData("qrbnk3/pppppppp/8/8/8/8/PPPPPPPP/QRBNK3")]
-        [InlineData("QQQQkQQQ/8/8/8/8/8/8/qqqqKqqq")]
+        [InlineData("qqqqk3/pppp4/8/8/8/8/PPPP4/QQQQK3")]
         [InlineData("1k6/2p5/3P4/4n3/5N2/6b1/7B/K7")]
         public void ShouldAcceptPieces(string pieces)
         {
@@ -182,6 +182,29 @@ namespace Queene.Core.Tests.Fen
         {
             ShouldThrow($"{Kings} w - - {sections}", $"'{invalidValue}' is not valid number");
         }
+
+        [Theory(DisplayName = "Should reject positions which can not be played")]
+        [InlineData("4k3/8/8/8/8/8/8/P3K3 w - - 0 1", "Pawns can not stand on the first or the last rank")]
+        [InlineData("p3k3/8/8/8/8/8/8/4K3 b - - 0 1", "Pawns can not stand on the first or the last rank")]
+        [InlineData("8/8/8/3kK3/8/8/8/8 w - - 0 1", "Kings can not stand next to each other")]
+        [InlineData("8/8/8/3k4/4K3/8/8/8 w - -", "Kings can not stand next to each other")]
+        [InlineData("4k3/8/8/8/8/8/8/4R2K w - - 0 1", "The side which is not on turn is in check")]  //rook
+        [InlineData("4k3/3P4/8/8/8/8/8/4K3 w - - 0 1", "The side which is not on turn is in check")] //white pawn
+        [InlineData("4k3/8/8/8/8/8/3p4/4K3 b - - 0 1", "The side which is not on turn is in check")] //black pawn
+        [InlineData("4k3/8/3N4/8/8/8/8/4K3 w - -", "The side which is not on turn is in check")]         //knight
+        [InlineData("4k3/8/8/1B6/8/8/8/4K3 w - -", "The side which is not on turn is in check")]         //bishop
+        [InlineData("4k3/8/8/8/8/8/8/q3K3 b - -", "The side which is not on turn is in check")]          //queen
+        public void ShouldRejectPosition(string fen, string message) =>
+            FluentActions.Invoking(() => FenHelperValidator.Validate(fen))
+                .Should().Throw<FenValidationException>().WithMessage(message);
+
+        [Theory(DisplayName = "Should accept positions which can be played")]
+        [InlineData("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")]
+        [InlineData("4k3/8/8/8/8/8/8/4R2K b - - 0 1")]   //the side on turn is in check
+        [InlineData("4k3/4p3/8/8/8/8/8/4R2K w - -")]         //the rook is blocked
+        [InlineData("4k3/8/8/8/8/8/3P4/4K3 w - -")]          //a pawn does not attack backwards
+        public void ShouldAcceptPosition(string fen) =>
+            FluentActions.Invoking(() => FenHelperValidator.Validate(fen)).Should().NotThrow();
 
         private static void ShouldValidate(string fen, bool isValid, string message)
         {

@@ -1,5 +1,6 @@
 ﻿using Queene.Core.Consts;
 using Queene.Core.Exceptions;
+using System;
 using System.Globalization;
 using System.Linq;
 
@@ -14,6 +15,13 @@ namespace Queene.Core.Fen
 		public static readonly string InvalidPlayerSection = "Invalid player section";
 		public static readonly string InvalidPiecesSection = "Invalid pieces section";
 		public static readonly string InvalidCastlingSection = "Invalid castling section";
+		public static readonly string InvalidPawnRank = "Pawns can not stand on the first or the last rank";
+		public static readonly string AdjacentKings = "Kings can not stand next to each other";
+		public static readonly string OpponentInCheck = "The side which is not on turn is in check";
+
+		private static readonly (int Row, int File)[] KnightSteps = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)];
+		private static readonly (int Row, int File)[] StraightSteps = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+		private static readonly (int Row, int File)[] DiagonalSteps = [(-1, -1), (-1, 1), (1, -1), (1, 1)];
 
 		public static void Validate(string fen)
 		{
@@ -27,6 +35,7 @@ namespace Queene.Core.Fen
 
 			VaidatePiecesSection(sections[0]);
 			ValidatePlayer(sections[1]);
+			ValidatePosition(sections[0], sections[1]);
 			ValidateCastleRights(sections[2]);
 			ValidateEnPassantSquare(sections[3], sections[1], sections[0]);
 
@@ -35,6 +44,86 @@ namespace Queene.Core.Fen
 
 			if (sections.Length >= 6)
 				ValidateMove(sections[5]);
+		}
+
+		//positions which can not be played, called for a validated pieces and player section
+		private static void ValidatePosition(string piecesSection, string playerSection)
+		{
+			var board = ReadBoard(piecesSection);
+			var whiteKing = Array.IndexOf(board, 'K');
+			var blackKing = Array.IndexOf(board, 'k');
+
+			//the first and the last row of the array
+			for (var i = 0; i < 8; i++)
+				if (char.ToUpperInvariant(board[i]) == 'P' || char.ToUpperInvariant(board[56 + i]) == 'P')
+					throw new FenValidationException(InvalidPawnRank);
+
+			if (Math.Abs(whiteKing / 8 - blackKing / 8) <= 1 && Math.Abs(whiteKing % 8 - blackKing % 8) <= 1)
+				throw new FenValidationException(AdjacentKings);
+
+			//the side which has just moved can not be in check, its king could be captured
+			var isWhiteToMove = playerSection.Equals("w", StringComparison.OrdinalIgnoreCase);
+
+			if (IsAttacked(board, isWhiteToMove ? blackKing : whiteKing, byWhite: isWhiteToMove))
+				throw new FenValidationException(OpponentInCheck);
+		}
+
+		//the squares from a8 to h1, as they are listed in fen, a space is an empty one
+		private static char[] ReadBoard(string piecesSection)
+		{
+			var board = new char[64];
+			var square = 0;
+
+			foreach (var c in piecesSection)
+			{
+				if (char.IsDigit(c))
+					for (var empty = c - '0'; empty > 0; empty--)
+						board[square++] = ' ';
+				else if (c != '/')
+					board[square++] = c;
+			}
+
+			return board;
+		}
+
+		//kings are left out, as they can not stand next to each other
+		private static bool IsAttacked(char[] board, int square, bool byWhite)
+		{
+			var row = square / 8;
+			var file = square % 8;
+
+			bool IsPiece(int r, int f, char piece) => r is >= 0 and < 8 && f is >= 0 and < 8
+				&& board[r * 8 + f] == (byWhite ? char.ToUpperInvariant(piece) : piece);
+
+			//the first piece in the direction
+			bool IsSliderOn(int rowStep, int fileStep, char slider)
+			{
+				for (int r = row + rowStep, f = file + fileStep; r is >= 0 and < 8 && f is >= 0 and < 8; r += rowStep, f += fileStep)
+					if (board[r * 8 + f] != ' ')
+						return IsPiece(r, f, slider) || IsPiece(r, f, 'q');
+
+				return false;
+			}
+
+			//white pawns attack towards the eighth rank, which is the first row
+			var pawnRow = byWhite ? row + 1 : row - 1;
+
+			if (IsPiece(pawnRow, file - 1, 'p') || IsPiece(pawnRow, file + 1, 'p'))
+				return true;
+
+			foreach (var (r, f) in KnightSteps)
+				if (IsPiece(row + r, file + f, 'n'))
+					return true;
+
+			foreach (var (r, f) in StraightSteps)
+				if (IsSliderOn(r, f, 'r'))
+					return true;
+
+			foreach (var (r, f) in DiagonalSteps)
+				if (IsSliderOn(r, f, 'b'))
+					return true;
+
+			return false;
 		}
 
 		private static void ValidateEnPassantSquare(string enPassantSection, string playerSection, string piecesSection)

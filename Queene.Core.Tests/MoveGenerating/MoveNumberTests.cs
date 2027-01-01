@@ -26,7 +26,7 @@ namespace Queene.Core.Tests.MoveGenerating
         [InlineData("4k1n1/8/8/8/8/8/4P3/4K1N1 b - - 7 30", "G8F6", "8 31")]
         //pawn move and capture reset the half move number
         [InlineData("4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 7 30", "E2E4", "0 30")]
-        [InlineData("4k3/8/8/8/8/5n2/4P3/4K1N1 b - - 7 30", "F3G1", "0 31")]
+        [InlineData("4k3/8/8/8/8/5n2/4P3/2K3N1 b - - 7 30", "F3G1", "0 31")]
         public void ShouldUpdateMoveNumbers(string fen, string moveName, string expected)
         {
             var board = new Board(_bitBoardContextConverter, _zorbistHash);

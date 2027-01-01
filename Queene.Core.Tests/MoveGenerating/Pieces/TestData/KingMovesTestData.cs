@@ -32,11 +32,11 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
                 new List<Move> { }
             };
             yield return new object[] {
-                "8/8/8/8/8/8/nb6/kp2K3 b - - 0 1",
+                "8/8/8/8/8/8/nb6/kn2K3 b - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
-                "kp6/nb6/8/8/8/8/8/4K3 b - - 0 1",
+                "kn6/nb6/8/8/8/8/8/4K3 b - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {
@@ -94,7 +94,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces.TestData
                 new List<Move> { }
             };
             yield return new object[] {
-                "8/8/6pp/6bk/6nr/8/8/2K5 b - - 0 1",
+                "8/8/6pp/6bk/6nr/8/8/1K6 b - - 0 1",
                 new List<Move> { }
             };
             yield return new object[] {

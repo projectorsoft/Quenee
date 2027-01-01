@@ -15,7 +15,7 @@ namespace Queene.Core.Tests.Engine
         [InlineData("4k3/8/8/8/2B5/8/8/4K3", 340)]  //bishop c4
         [InlineData("4k3/8/8/8/8/8/8/3RK3", 505)]   //rook d1
         [InlineData("4k3/R7/8/8/8/8/8/4K3", 505)]   //rook a7
-        [InlineData("4k3/8/8/8/Q7/8/8/4K3", 900)]   //queen a4
+        [InlineData("5k2/8/8/8/Q7/8/8/5K2", 900)]   //queen a4
         [InlineData("4k3/8/8/8/7Q/8/8/4K3", 895)]   //queen h4, the table is not symmetric
         public void ShouldScorePiece(string pieces, int expected)
         {
@@ -26,7 +26,7 @@ namespace Queene.Core.Tests.Engine
         [InlineData("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", 120)]
         [InlineData("4k3/8/8/8/4P3/8/8/4K3 b - - 0 1", -120)]
         [InlineData("4k3/8/8/4p3/8/8/8/4K3 b - - 0 1", 120)] //mirrored position
-        [InlineData("4k3/8/8/8/7q/8/8/4K3 b - - 0 1", 895)] //h4 is a5 mirrored, the queen table is not symmetric
+        [InlineData("3k4/8/8/8/7q/8/8/3K4 b - - 0 1", 895)] //h4 is a5 mirrored, the queen table is not symmetric
         public void ShouldScoreForSideToMove(string fen, int expected)
         {
             Evaluate(fen).Should().Be(expected);

@@ -12,7 +12,7 @@ namespace Queene.Core.Tests.Engine
         [Theory(DisplayName = "Should penalize blockaded passed pawns")]
         [InlineData("4k3/8/8/3P4/8/8/8/4K3 w - - 0 1", 0)]
         [InlineData("4k3/8/3n4/3P4/8/8/8/4K3 w - - 0 1", -12)]
-        [InlineData("4k3/8/3N4/3P4/8/8/8/4K3 w - - 0 1", 0)]     //own piece
+        [InlineData("7k/8/3N4/3P4/8/8/8/4K3 w - - 0 1", 0)]     //own piece
         [InlineData("4k3/8/8/8/3p4/3B4/8/4K3 w - - 0 1", 12)]    //blockaded black pawn
         public void ShouldEvaluateBlockade(string fen, int expected) =>
             Evaluate(fen, isEndGame: false).Should().Be(expected);

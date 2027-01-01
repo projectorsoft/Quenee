@@ -10,7 +10,7 @@ namespace Queene.Core.Tests.Engine
         [Theory(DisplayName = "Should know whether the side to move is in check")]
         [InlineData("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", false)]
         [InlineData("4k3/8/8/8/8/8/8/4RK2 b - - 0 1", true)] //rook
-        [InlineData("4k3/8/8/8/8/8/4p3/4RK2 b - - 0 1", false)] //the rook is blocked
+        [InlineData("4k3/8/8/8/8/8/4p3/4R1K1 b - - 0 1", false)] //the rook is blocked
         [InlineData("4k3/8/3N4/8/8/8/8/4K3 b - - 0 1", true)] //knight
         [InlineData("4k3/3P4/8/8/8/8/8/4K3 b - - 0 1", true)] //pawn
         [InlineData("4k3/8/8/1B6/8/8/8/4K3 b - - 0 1", true)] //bishop

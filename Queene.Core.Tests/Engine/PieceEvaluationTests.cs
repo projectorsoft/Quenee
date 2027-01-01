@@ -55,7 +55,7 @@ namespace Queene.Core.Tests.Engine
 
         [Theory(DisplayName = "Should evaluate queens")]
         [InlineData("4k3/8/8/8/8/8/8/1N1QKBN1 w - - 0 1", 0)]      //at home, far from the king
-        [InlineData("4k3/8/8/7Q/8/8/8/1N2KBN1 w - - 0 1", -7)]     //out before three minor pieces
+        [InlineData("4k3/8/8/7Q/8/8/8/1N2KBN1 b - - 0 1", -7)]     //out before three minor pieces
         public void ShouldEvaluateQueens(string fen, int expected) =>
             PieceEvaluation.Queens(White(fen)).Should().Be(expected);
 
@@ -69,8 +69,8 @@ namespace Queene.Core.Tests.Engine
             PieceEvaluation.King(White(fen), isEndGame).Should().Be(expected);
 
         [Theory(DisplayName = "Should evaluate attacks on the enemy king")]
-        [InlineData("6k1/8/8/8/8/8/8/6RK w - - 0 1", 0)]           //one attacker is no danger
-        [InlineData("6k1/8/8/8/8/8/8/5QRK w - - 0 1", 180)]
+        [InlineData("6k1/8/8/8/8/8/8/6RK b - - 0 1", 0)]           //one attacker is no danger
+        [InlineData("6k1/8/8/8/8/8/8/5QRK b - - 0 1", 180)]
         public void ShouldEvaluateKingAttack(string fen, int expected) =>
             PieceEvaluation.KingAttack(White(fen)).Should().Be(expected);
 

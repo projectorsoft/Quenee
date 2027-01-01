@@ -83,7 +83,7 @@ namespace Queene.Core.Tests.MoveGenerating.Pieces
         [Theory(DisplayName = "Should generate valid queen side castle move")]
         [InlineData("r3kbnr/ppp1pppp/2nqb3/3p4/3P4/2NQB3/PPP1PPPP/R3KBNR w Qq - 6 5", 3, 5)]
         [InlineData("r3kbnr/ppp1pppp/2nqb3/3p4/3P4/2NQBN2/PPP1PPPP/R3KB1R b Qq - 7 5", 59, 61)]
-        [InlineData("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 b kq - 0 1", 59, 61)]
+        [InlineData("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P1PPP/R2Q1RK1 b kq - 0 1", 59, 61)]
         [InlineData("r3k2r/Pp1p1ppp/1bpB2bN/nP5n/B1P1P3/q4N2/Pp1P2PP/R2Q1R1K b q - 3 3", 59, 61)]
         public void ShouldGenerateValidQueenSideCastleMove(string fen, byte expectedFromSquare, byte expectedToSquare)
         {

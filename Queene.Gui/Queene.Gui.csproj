@@ -17,4 +17,10 @@
     <PackageReference Include="Myra" Version="1.6.8" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Assets\chess_pieces.jpg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,162 @@
+using FluentAssertions;
+using Microsoft.Xna.Framework;
+using Queene.Core;
+using Queene.Core.Consts;
+using Queene.Core.Converters;
+using Queene.Core.Enums;
+using Queene.Core.Magics;
+using Queene.Core.MovesGenerating.Hashing;
+using Queene.Gui.Chessboard;
+using Queene.Gui.Session;
+using System;
+using System.Linq;
+using Xunit;
+
+namespace Queene.Gui.Tests
+{
+    public class BoardControllerTests
+    {
+        private readonly GameSession _session;
+        private readonly BoardController _board;
+
+        public BoardControllerTests()
+        {
+            _session = new GameSession(new Core.Game(
+                new BitBoardContextConverter(new BoardStateToFenConverter()),
+                new MagicsBinaryPersisterService(),
+                new ZorbistHash()));
+            _board = new BoardController(_session);
+        }
+
+        [Fact(DisplayName = "Should show where the clicked piece can move")]
+        public void ShouldSelectPiece()
+        {
+            Click("g1");
+
+            _board.Selected.Should().Be(Square("g1"));
+            _board.Targets.Should().BeEquivalentTo(new[] { Square("f3"), Square("h3") });
+        }
+
+        [Theory(DisplayName = "Should drop the selection on other squares")]
+        [InlineData("g1")]      //the same piece again
+        [InlineData("e5")]      //empty, not a target
+        [InlineData("e7")]      //a piece of the other side
+        public void ShouldClearSelection(string square)
+        {
+            Click("g1", square);
+
+            _board.Selected.Should().BeNull();
+            _board.Targets.Should().BeEmpty();
+        }
+
+        [Fact(DisplayName = "Should move the selected piece to the clicked target")]
+        public void ShouldPlayMove()
+        {
+            Click("e2", "e4");
+
+            _session.LastMove.ToString().Should().BeEquivalentTo("e2-e4");
+            _board.Selected.Should().BeNull();
+            _board.Animation.Slides.Should().Equal(
+                new Slide(new Piece(PieceTypeEnum.Pawn, true), Square("e2"), Square("e4")));
+            _board.Animation.Captured.Should().BeNull();
+        }
+
+        [Fact(DisplayName = "Should finish the animation after its time")]
+        public void ShouldAnimate()
+        {
+            Click("e2", "e4");
+
+            _board.Update(MoveAnimation.Duration / 2);
+            _board.Animation.Progress.Should().BeApproximately(0.5f, 0.001f);
+
+            _board.Update(MoveAnimation.Duration / 2);
+            _board.Animation.Should().BeNull();
+        }
+
+        [Theory(DisplayName = "Should move the rook too when castling")]
+        [InlineData("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1", "g1", "h1", "f1")]
+        [InlineData("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1", "c1", "a1", "d1")]
+        [InlineData("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8", "g8", "h8", "f8")]
+        [InlineData("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8", "c8", "a8", "d8")]
+        public void ShouldAnimateCastling(string fen, string from, string to, string rookFrom, string rookTo)
+        {
+            SetPosition(fen);
+
+            Click(from, to);
+
+            _board.Animation.Slides.Select(s => (s.Piece.Type, s.From, s.To)).Should().Equal(
+                (PieceTypeEnum.King, Square(from), Square(to)),
+                (PieceTypeEnum.Rook, Square(rookFrom), Square(rookTo)));
+            _session.PieceAt(Square(rookTo)).Should().NotBeNull();
+        }
+
+        [Theory(DisplayName = "Should keep the captured piece until the move arrives")]
+        [InlineData("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", "e4", "d5", "d5")]
+        [InlineData("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5", "d6", "d5")]     //en passant
+        [InlineData("4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 1", "e4", "d3", "d4")]
+        public void ShouldAnimateCapture(string fen, string from, string to, string captured)
+        {
+            SetPosition(fen);
+
+            Click(from, to);
+
+            _board.Animation.Captured.Value.Square.Should().Be(Square(captured));
+        }
+
+        [Fact(DisplayName = "Should promote to a queen")]
+        public void ShouldPromote()
+        {
+            SetPosition("7k/4P3/8/8/8/8/8/4K3 w - - 0 1");
+
+            Click("e7", "e8");
+
+            _session.PieceAt(Square("e8")).Should().Be((PieceTypeEnum.Queen, true));
+            _board.Animation.Slides[0].Piece.Type.Should().Be(PieceTypeEnum.Pawn);
+        }
+
+        [Fact(DisplayName = "Should put the squares of the board in the window, white at the bottom")]
+        public void ShouldLayOutSquares()
+        {
+            var layout = BoardLayout.Fit(1100, 760, 320);
+
+            layout.SquareSize.Should().Be(88);
+            layout.Square(Square("a8")).Location.Should().Be(new Point(24, 24));
+            layout.Square(Square("h1")).Location.Should().Be(new Point(24 + 7 * 88, 24 + 7 * 88));
+
+            for (var square = 0; square < 64; square++)
+                layout.SquareAt(layout.Square(square).Center).Should().Be(square);
+
+            layout.SquareAt(new Point(23, 100)).Should().BeNull();
+            layout.SquareAt(new Point(24 + layout.Size, 100)).Should().BeNull();
+        }
+
+        [Fact(DisplayName = "Should remove the background around a piece and keep its inside")]
+        public void ShouldPrepareSprites()
+        {
+            //a black frame on a light background, with a light gray inside
+            const int size = 20;
+            var pixels = Enumerable.Repeat(Color.White, size * size).ToArray();
+
+            for (var y = 5; y < 15; y++)
+                for (var x = 5; x < 15; x++)
+                    pixels[y * size + x] = x is 5 or 14 || y is 5 or 14 ? Color.Black : new Color(230, 230, 230);
+
+            SpriteSheet.RemoveBackground(pixels, size, size);
+
+            pixels[0].A.Should().Be(0);
+            pixels[10 * size + 10].Should().Be(Color.White);
+            SpriteSheet.FindPieces(pixels, size, size).Should().ContainSingle()
+                .Which.Should().Equal(new Rectangle(5, 5, 10, 10));
+        }
+
+        private void SetPosition(string fen) => _session.TrySetPosition(fen, out _).Should().BeTrue();
+
+        private void Click(params string[] squares)
+        {
+            foreach (var square in squares)
+                _board.Click(Square(square));
+        }
+
+        private static int Square(string name) => Array.IndexOf(BoardConsts.SQUARES_NAMES, name.ToUpperInvariant());
+    }
+}

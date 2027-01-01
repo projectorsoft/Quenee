@@ -19,6 +19,9 @@ namespace Queene.Gui.Chessboard
         private static readonly Color DarkSquare = new(0xBE, 0xBE, 0xBE);
         private static readonly Color FrameColor = new(0x5A, 0x60, 0x6B);
         private static readonly Color Label = Color.White;
+        private static readonly Color Icon = new(40, 44, 52);
+        //clockwise open circle arrow
+        private const string FlipIcon = "\u21BB";
 
         //multiplied by the opacity, as the sprite batch expects premultiplied colors
         private static readonly Color LastMove = new Color(255, 214, 0) * 0.4f;
@@ -31,6 +34,7 @@ namespace Queene.Gui.Chessboard
         private readonly Shapes _shapes;
         private readonly Texture2D _dot;
         private readonly Texture2D _ring;
+        private readonly Texture2D _disc;
         //after MyraEnvironment.Game is set
         private readonly FontSystem _font = ((DynamicSpriteFont)Stylesheet.Current.LabelStyle.Font).FontSystem;
 
@@ -40,6 +44,7 @@ namespace Queene.Gui.Chessboard
             _sprites = PieceSprites.Load(device);
             _dot = shapes.CreateCircle(0, 0.32f);
             _ring = shapes.CreateCircle(0.82f, 1);
+            _disc = shapes.CreateCircle(0, 1);
         }
 
         public void Draw(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
@@ -47,6 +52,7 @@ namespace Queene.Gui.Chessboard
             spriteBatch.Begin(samplerState: SamplerState.LinearClamp);
 
             DrawFrame(spriteBatch, layout);
+            DrawCorners(spriteBatch, board, layout);
             DrawSquares(spriteBatch, board, layout);
             DrawPieces(spriteBatch, board, layout);
             DrawTargets(spriteBatch, board, layout);
@@ -60,6 +66,7 @@ namespace Queene.Gui.Chessboard
             _sprites.Dispose();
             _dot.Dispose();
             _ring.Dispose();
+            _disc.Dispose();
         }
 
         private void DrawFrame(SpriteBatch spriteBatch, BoardLayout layout)
@@ -74,16 +81,34 @@ namespace Queene.Gui.Chessboard
 
             var font = _font.GetFont(width * 0.7f);
 
-            //white is at the bottom, so the a file is on the left and the eighth rank on the top
+            //with white at the bottom the a file is on the left and the eighth rank on the top
             for (var i = 0; i < 8; i++)
             {
                 var middle = i * layout.SquareSize + layout.SquareSize / 2;
 
-                DrawCentered(spriteBatch, font, (8 - i).ToString(CultureInfo.InvariantCulture),
+                DrawCentered(spriteBatch, font, (layout.IsFlipped ? i + 1 : 8 - i).ToString(CultureInfo.InvariantCulture),
                     new Vector2(frame.Left + width / 2f, layout.Top + middle));
-                DrawCentered(spriteBatch, font, ((char)('A' + i)).ToString(),
+                DrawCentered(spriteBatch, font, ((char)(layout.IsFlipped ? 'H' - i : 'A' + i)).ToString(),
                     new Vector2(layout.Left + middle, layout.Top + layout.Size + width / 2f));
             }
+        }
+
+        private void DrawCorners(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
+        {
+            if (layout.FrameWidth == 0)
+                return;
+
+            spriteBatch.Draw(_shapes.Pixel, layout.TurnIndicator, board.Session.IsWhiteToMove ? Color.White : Color.Black);
+
+            var button = layout.FlipButton;
+            spriteBatch.Draw(_disc, button, Color.White);
+
+            var font = _font.GetFont(button.Height * 0.9f);
+            //by the drawn shape, a symbol does not sit in the middle of its line as letters do
+            var bounds = font.TextBounds(FlipIcon, Vector2.Zero);
+            var middle = new Vector2((bounds.X + bounds.X2) / 2, (bounds.Y + bounds.Y2) / 2);
+
+            spriteBatch.DrawString(font, FlipIcon, Vector2.Round(button.Center.ToVector2() - middle), Icon);
         }
 
         private static void DrawCentered(SpriteBatch spriteBatch, SpriteFontBase font, string text, Vector2 center)

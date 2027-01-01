@@ -223,6 +223,27 @@ namespace Queene.Gui.Tests
             _board.Animation.Should().BeNull();
         }
 
+        [Fact(DisplayName = "Should turn the board around when flipped")]
+        public void ShouldFlip()
+        {
+            var layout = BoardLayout.Fit(1160, 760, 380) with { IsFlipped = true };
+
+            //h1 in the top left corner
+            layout.Square(0).Location.Should().Be(new Point(layout.Left, layout.Top));
+
+            for (var square = 0; square < 64; square++)
+                layout.SquareAt(layout.Square(square).Center).Should().Be(square);
+        }
+
+        [Fact(DisplayName = "Should put the flip button and the turn indicator in the top corners of the frame")]
+        public void ShouldPlaceCorners()
+        {
+            var layout = BoardLayout.Fit(1160, 760, 380);
+
+            layout.FlipButton.Should().Be(new Rectangle(30, 28, 24, 24));
+            layout.TurnIndicator.Should().Be(new Rectangle(702, 28, 24, 24));
+        }
+
         [Fact(DisplayName = "Should remove the background around a piece and keep its inside")]
         public void ShouldPrepareSprites()
         {

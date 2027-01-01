@@ -4,6 +4,7 @@ using Queene.Core.Models;
 using Queene.Core.MovesGenerating;
 using System;
 using System.Linq;
+using System.Threading;
 
 namespace Queene.Core.Engine.Search
 {
@@ -39,6 +40,7 @@ namespace Queene.Core.Engine.Search
         private readonly bool _useNullMove;
         private readonly int _internalDeepeningMinDepth;
         private readonly bool _useReductions;
+        private readonly CancellationToken _cancellation;
 
         //true while the position is reached by the moves of the previous line
         private bool _followPv = true;
@@ -57,9 +59,10 @@ namespace Queene.Core.Engine.Search
         /// <param name="useNullMove">Skip positions which are good enough even without making a move</param>
         /// <param name="internalDeepeningMinDepth">Smallest depth at which a shallower search looks for the first move</param>
         /// <param name="useReductions">Search quiet moves which are ordered late less deeply</param>
+        /// <param name="cancellation">Makes Run throw, the board is left in the middle of the search then</param>
         public SearchEngine(Board board, int initialDepth, TranspositionTable table = null, Move[] previousPv = null,
             bool useNullMove = true, int internalDeepeningMinDepth = InternalDeepeningMinDepth,
-            bool useReductions = true)
+            bool useReductions = true, CancellationToken cancellation = default)
 
 
         {
@@ -72,6 +75,7 @@ namespace Queene.Core.Engine.Search
             _useNullMove = useNullMove;
             _internalDeepeningMinDepth = internalDeepeningMinDepth;
             _useReductions = useReductions;
+            _cancellation = cancellation;
         }
 
         /// <summary>
@@ -93,6 +97,9 @@ namespace Queene.Core.Engine.Search
 
             //positions of depth zero are counted by the quiescence search
             Stats.NodesSearched++;
+
+            if ((Stats.NodesSearched & 2047) == 0)
+                _cancellation.ThrowIfCancellationRequested();
             _pv.Clear(ply);
 
             var hash = _board.BoardContext.Hash;

@@ -19,6 +19,7 @@ namespace Queene.Gui.Panel
         private const int Spacing = 8;
         private const int ButtonHeight = 38;
         private const int NumberWidth = 48;
+        private const int DropdownHeight = 300;
 
         private static readonly Color FrameColor = new(0x5A, 0x60, 0x6B);
         private static readonly Color Inside = new(48, 53, 63);
@@ -26,27 +27,31 @@ namespace Queene.Gui.Panel
         private static readonly Color DisabledText = new(130, 135, 145);
 
         private readonly GameSession _session;
+        private readonly Opponents _opponents;
+        private readonly Label _title = new() { Text = "Moves", TextColor = DisabledText };
         private readonly VerticalStackPanel _content = new() { Spacing = Spacing };
         private readonly ScrollViewer _scroll = new() { ShowHorizontalScrollBar = false };
         private readonly Grid _moves = new() { RowSpacing = 4 };
         private readonly Button _undo;
         private readonly Button _redo;
+        private readonly Button _stop;
 
         //the end of the list is known only after Myra has laid it out
         private bool _scrollToEnd;
 
-        public SidePanel(BoardController board, Action showSetPosition)
+        public SidePanel(Opponents opponents, GameSession session, Action showNewGame, Action showSetPosition)
         {
-            _session = board.Session;
+            _session = session;
+            _opponents = opponents;
 
             var newGame = CreateButton("New game");
-            newGame.Click += (_, _) => _session.NewGame();
+            newGame.Click += (_, _) => showNewGame();
 
             _undo = CreateButton("Undo");
-            _undo.Click += (_, _) => board.Undo();
+            _undo.Click += (_, _) => opponents.Undo();
 
             _redo = CreateButton("Redo");
-            _redo.Click += (_, _) => board.Redo();
+            _redo.Click += (_, _) => opponents.Redo();
 
             var history = new HorizontalStackPanel { Spacing = Spacing };
             StackPanel.SetProportionType(_undo, ProportionType.Part);
@@ -54,8 +59,28 @@ namespace Queene.Gui.Panel
             history.Widgets.Add(_undo);
             history.Widgets.Add(_redo);
 
+            _stop = CreateButton("Stop thinking");
+            _stop.Click += (_, _) => opponents.StopThinking();
+
             var setPosition = CreateButton("Set FEN");
             setPosition.Click += (_, _) => showSetPosition();
+
+            var depth = new ComboView { HorizontalAlignment = HorizontalAlignment.Stretch, DropdownMaximumHeight = DropdownHeight };
+
+            for (var i = Opponents.MinDepth; i <= Opponents.MaxDepth; i++)
+                depth.Widgets.Add(new Label { Text = i.ToString(CultureInfo.InvariantCulture) });
+
+            depth.SelectedIndex = opponents.Depth - Opponents.MinDepth;
+            depth.SelectedIndexChanged += (_, _) =>
+            {
+                if (depth.SelectedIndex is { } index)
+                    opponents.Depth = Opponents.MinDepth + index;
+            };
+
+            var depthRow = new HorizontalStackPanel { Spacing = Spacing };
+            depthRow.Widgets.Add(new Label { Text = "Computer depth", VerticalAlignment = VerticalAlignment.Center });
+            StackPanel.SetProportionType(depth, ProportionType.Fill);
+            depthRow.Widgets.Add(depth);
 
             _moves.ColumnsProportions.Add(new Proportion(ProportionType.Pixels, NumberWidth));
             _moves.ColumnsProportions.Add(new Proportion(ProportionType.Part, 1));
@@ -66,8 +91,10 @@ namespace Queene.Gui.Panel
             _content.Widgets.Add(newGame);
             _content.Widgets.Add(history);
             _content.Widgets.Add(setPosition);
+            _content.Widgets.Add(depthRow);
+            _content.Widgets.Add(_stop);
             _content.Widgets.Add(new HorizontalSeparator());
-            _content.Widgets.Add(new Label { Text = "Moves", TextColor = DisabledText });
+            _content.Widgets.Add(_title);
             _content.Widgets.Add(_scroll);
 
             _session.Changed += Refresh;
@@ -104,6 +131,13 @@ namespace Queene.Gui.Panel
         /// </summary>
         public void AfterRender()
         {
+            _title.Text = _opponents.IsThinking ? "Moves - computer is thinking..." : "Moves";
+            SetEnabled(_stop, _opponents.IsThinking);
+            ScrollToEnd();
+        }
+
+        private void ScrollToEnd()
+        {
             if (!_scrollToEnd)
                 return;
 
@@ -113,8 +147,8 @@ namespace Queene.Gui.Panel
 
         private void Refresh()
         {
-            SetEnabled(_undo, _session.CanUndo);
-            SetEnabled(_redo, _session.CanRedo);
+            SetEnabled(_undo, _opponents.CanUndo);
+            SetEnabled(_redo, _opponents.CanRedo);
 
             _moves.Widgets.Clear();
             _moves.RowsProportions.Clear();

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Myra.Graphics2D.UI;
+using Queene.Gui.Chessboard;
 using Queene.Gui.Session;
 
 namespace Queene.Gui.Popups
@@ -17,14 +18,16 @@ namespace Queene.Gui.Popups
 
         private readonly Desktop _desktop;
         private readonly GameSession _session;
+        private readonly Opponents _opponents;
 
         //set by a change of the position, the end of the game is announced when it is visible
         private bool _checkGameOver;
 
-        public PopupManager(Desktop desktop, GameSession session)
+        public PopupManager(Desktop desktop, GameSession session, Opponents opponents)
         {
             _desktop = desktop;
             _session = session;
+            _opponents = opponents;
             _session.Changed += () => _checkGameOver = true;
         }
 
@@ -40,6 +43,32 @@ namespace Queene.Gui.Popups
 
             if (GameOver.Message(_session.Status, _session.IsWhiteToMove) is { } message)
                 ShowGameOver(message);
+        }
+
+        /// <summary>
+        /// Choice of the opponent and of the color
+        /// </summary>
+        public void ShowNewGame()
+        {
+            var white = CreateButton("Play white");
+            var black = CreateButton("Play black");
+            var two = CreateButton("Two players");
+            var cancel = CreateButton("Cancel");
+            var text = new Label { Text = "Play against the computer, or two players on one board?" };
+            var window = CreateWindow("New game", [text], white, black, two, cancel);
+
+            void Start(bool? humanIsWhite)
+            {
+                window.Close();
+                _opponents.NewGame(humanIsWhite);
+            }
+
+            white.Click += (_, _) => Start(true);
+            black.Click += (_, _) => Start(false);
+            two.Click += (_, _) => Start(null);
+            cancel.Click += (_, _) => window.Close();
+
+            window.ShowModal(_desktop);
         }
 
         /// <summary>
@@ -89,7 +118,7 @@ namespace Queene.Gui.Popups
             newGame.Click += (_, _) =>
             {
                 window.Close();
-                _session.NewGame();
+                ShowNewGame();
             };
             close.Click += (_, _) => window.Close();
 

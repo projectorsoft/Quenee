@@ -26,6 +26,11 @@ namespace Queene.Gui.Chessboard
 
         public GameSession Session { get; }
 
+        /// <summary>
+        /// Black is at the bottom. A view of the board only, the position stays.
+        /// </summary>
+        public bool IsFlipped { get; set; }
+
         public int? Selected { get; private set; }
 
         /// <summary>
@@ -128,7 +133,10 @@ namespace Queene.Gui.Chessboard
                 ShowPromotionChoices(to);
         }
 
-        private void Play(Move move)
+        /// <summary>
+        /// Makes the move with its animation
+        /// </summary>
+        public void Play(Move move)
         {
             var animation = CreateAnimation(move);
 

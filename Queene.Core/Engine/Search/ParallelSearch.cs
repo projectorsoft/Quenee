@@ -35,8 +35,9 @@ namespace Queene.Core.Engine.Search
 
         /// <param name="depth">Number of half moves to search, at least one</param>
         /// <param name="useTranspositionTable">Share results of searched positions between threads and depths</param>
-        /// <returns>Best move, null when there is no legal move</returns>
-        public ExtendedMove? RunInParallel(int depth, bool useTranspositionTable = true)
+        /// <param name="cancellation">Stops the search, the best move of the deepest finished depth is returned</param>
+        /// <returns>Best move, null when there is no legal move or no depth was finished</returns>
+        public ExtendedMove? RunInParallel(int depth, bool useTranspositionTable = true, CancellationToken cancellation = default)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1);
 
@@ -61,10 +62,20 @@ namespace Queene.Core.Engine.Search
 
             //principal variation after every root move, found by the previous depth
             var lines = new Move[moves.Length][];
+            ExtendedMove? finished = null;
 
             for (int current = 1; ; current++)
             {
-                var results = SearchRootMoves(boards, moves, lines, current, table, isLast: current == depth);
+                RootResult[] results;
+
+                try
+                {
+                    results = SearchRootMoves(boards, moves, lines, current, table, isLast: current == depth, cancellation);
+                }
+                catch (OperationCanceledException)
+                {
+                    return finished;
+                }
 
                 var best = results.Max(x => x.Score);
 
@@ -73,20 +84,20 @@ namespace Queene.Core.Engine.Search
                     .OrderBy(i => results[i].IsExact && results[i].Score == best ? 0 : 1)
                     .ToArray();
 
-                if (current == depth)
-                {
-                    var bestMove = results[ordered[0]].Move;
-                    bestMove.Value = best;
+                var bestMove = results[ordered[0]].Move;
+                bestMove.Value = best;
+                finished = bestMove;
 
-                    return bestMove;
-                }
+                if (current == depth)
+                    return finished;
 
                 moves = ordered.Select(i => moves[i]).ToArray();
                 lines = ordered.Select(i => results[i].Line).ToArray();
             }
         }
 
-        private RootResult[] SearchRootMoves(Board[] boards, Move[] moves, Move[][] lines, int depth, TranspositionTable table, bool isLast)
+        private RootResult[] SearchRootMoves(Board[] boards, Move[] moves, Move[][] lines, int depth, TranspositionTable table, bool isLast,
+            CancellationToken cancellation)
         {
             var results = new RootResult[moves.Length];
             var alpha = -SearchEngine.Infinity;
@@ -95,7 +106,7 @@ namespace Queene.Core.Engine.Search
             void Search(Board board, int index, int window)
             {
                 var extMove = board.MakeMove(moves[index]);
-                var engine = new SearchEngine(board, depth - 1, table, lines[index]);
+                var engine = new SearchEngine(board, depth - 1, table, lines[index], cancellation: cancellation);
                 var isFirst = window == -SearchEngine.Infinity;
                 //moves after the first one are searched with a null window at first, as in the principal variation search
                 var score = -engine.Run(isFirst ? -SearchEngine.Infinity : -window - 1, -window, depth - 1);
@@ -121,12 +132,13 @@ namespace Queene.Core.Engine.Search
                     OnPrintResults?.Invoke(moves[index].ToString(), score, isExact ? Format(line) : "", !isExact);
             }
 
+            cancellation.ThrowIfCancellationRequested();
             Search(boards[0], 0, -SearchEngine.Infinity);
 
             //taken one at a time, so they are searched in the given order
             var next = 0;
 
-            Parallel.For(0, boards.Length, new ParallelOptions { MaxDegreeOfParallelism = boards.Length }, worker =>
+            Parallel.For(0, boards.Length, new ParallelOptions { MaxDegreeOfParallelism = boards.Length, CancellationToken = cancellation }, worker =>
             {
                 for (int i; (i = Interlocked.Increment(ref next)) < moves.Length;)
                     //one below the best score, so moves equal to the best one get an exact score too

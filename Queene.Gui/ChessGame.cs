@@ -26,10 +26,8 @@ namespace Queene.Gui
         private static readonly Color Background = new(40, 44, 52);
 
         private readonly GraphicsDeviceManager _graphics;
-        private readonly BoardController _board = new(new GameSession(new Core.Game(
-            new BitBoardContextConverter(new BoardStateToFenConverter()),
-            new MagicsBinaryPersisterService(),
-            new ZorbistHash())));
+        private readonly BoardController _board = new(new GameSession(CreateGame()));
+        private readonly Opponents _opponents;
 
         private Desktop _desktop;
         private SpriteBatch _spriteBatch;
@@ -39,6 +37,11 @@ namespace Queene.Gui
         private PopupManager _popups;
         private ButtonState _previousButton;
         private bool _isHandShown;
+
+        private static Core.Game CreateGame() => new(
+            new BitBoardContextConverter(new BoardStateToFenConverter()),
+            new MagicsBinaryPersisterService(),
+            new ZorbistHash());
 
         public ChessGame()
         {
@@ -51,10 +54,14 @@ namespace Queene.Gui
             IsMouseVisible = true;
             Window.AllowUserResizing = true;
             Window.Title = "Quenee";
+
+            //the computer searches a game of its own, in the background
+            _opponents = new Opponents(_board, Computer.Search(CreateGame()));
         }
 
         private BoardLayout Layout => BoardLayout.Fit(
-            GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, PanelWidth);
+            GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, PanelWidth)
+            with { IsFlipped = _board.IsFlipped };
 
         protected override void LoadContent()
         {
@@ -70,8 +77,8 @@ namespace Queene.Gui
                 if (!char.IsControl(e.Character))
                     _desktop.OnChar(e.Character);
             };
-            _popups = new PopupManager(_desktop, _board.Session);
-            _panel = new SidePanel(_board, _popups.ShowSetPosition);
+            _popups = new PopupManager(_desktop, _board.Session, _opponents);
+            _panel = new SidePanel(_opponents, _board.Session, _popups.ShowNewGame, _popups.ShowSetPosition);
             _desktop.Root = new Myra.Graphics2D.UI.Panel();
             ((Myra.Graphics2D.UI.Panel)_desktop.Root).Widgets.Add(_panel.Controls);
         }
@@ -81,15 +88,24 @@ namespace Queene.Gui
             var mouse = Mouse.GetState();
 
             //once for every press, and not for the one which brings the window to the front
-            if (IsActive && !_popups.IsOpen && mouse.LeftButton == ButtonState.Pressed && _previousButton == ButtonState.Released
-                && Layout.SquareAt(mouse.Position) is int square)
-                _board.Click(square);
+            if (IsActive && !_popups.IsOpen && mouse.LeftButton == ButtonState.Pressed && _previousButton == ButtonState.Released)
+                Press(mouse.Position);
 
             _previousButton = mouse.LeftButton;
             _board.Update(gameTime.ElapsedGameTime);
             _popups.Update(_board.Animation != null);
+            _opponents.Update(_popups.IsOpen);
 
             base.Update(gameTime);
+        }
+
+        private void Press(Point point)
+        {
+            //also while the computer thinks
+            if (Layout.FlipButton.Contains(point))
+                _board.IsFlipped = !_board.IsFlipped;
+            else if (!_opponents.IsComputerTurn && Layout.SquareAt(point) is int square)
+                _board.Click(square);
         }
 
         protected override void Draw(GameTime gameTime)
@@ -115,15 +131,17 @@ namespace Queene.Gui
         //after Myra, which sets the cursor for its controls
         private void ShowCursor()
         {
-            var isOverPiece = IsActive && !_popups.IsOpen && Layout.SquareAt(Mouse.GetState().Position) is int square
+            var position = Mouse.GetState().Position;
+            var isOverPiece = !_opponents.IsComputerTurn && Layout.SquareAt(position) is int square
                 && _board.Session.PieceAt(square) != null;
+            var isHand = IsActive && !_popups.IsOpen && (isOverPiece || Layout.FlipButton.Contains(position));
 
-            if (isOverPiece)
+            if (isHand)
                 Mouse.SetCursor(MouseCursor.Hand);
             else if (_isHandShown)
                 Mouse.SetCursor(MouseCursor.Arrow);
 
-            _isHandShown = isOverPiece;
+            _isHandShown = isHand;
         }
 
         protected override void Dispose(bool disposing)

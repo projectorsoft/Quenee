@@ -57,6 +57,13 @@ namespace Queene.Gui.Session
         /// </summary>
         public Move? NextMove => _undone.Count == 0 ? null : _undone.Peek().Move;
 
+        /// <summary>
+        /// Moves made since the first position, without the ones taken back
+        /// </summary>
+        public int MadeCount => _made.Count;
+
+        public bool StartedWithWhite => !_blackStarts;
+
         public bool CanUndo => _made.Count > 0;
 
         public bool CanRedo => _undone.Count > 0;

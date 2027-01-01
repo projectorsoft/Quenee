@@ -14,7 +14,8 @@ namespace Queene.Core.Magics
         {
             try
             {
-                return ReadFromBinaryFile($"Assets/{MAGICS_PREFIX}{sliderType}.bin");
+                //next to the application, not in the folder it was started from
+                return ReadFromBinaryFile(Path.Combine(AppContext.BaseDirectory, "Assets", $"{MAGICS_PREFIX}{sliderType}.bin"));
             }
             catch (Exception ex)
             {

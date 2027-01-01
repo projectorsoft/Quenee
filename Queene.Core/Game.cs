@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Caching.Memory;
-using Queene.Core.Converters;
+﻿using Queene.Core.Converters;
 using Queene.Core.Enums;
 using Queene.Core.Fen;
 using Queene.Core.Magics;
@@ -40,12 +39,14 @@ namespace Queene.Core
 
         public void NewGame()
         {
-            _board.NewGame(FenHelper.FEN_INITIAL_START_POSITION);
+            SetupPosition(FenHelper.FEN_INITIAL_START_POSITION);
         }
 
         public void SetupPosition(string fen)
         {
             _board.NewGame(fen);
+            //after the position is set, so an invalid fen leaves the game as it was
+            _movesHistory.Clear();
         }
 
         public Move[] GenerateMoves(MoveGenerationTypeEnum generationType = MoveGenerationTypeEnum.All)

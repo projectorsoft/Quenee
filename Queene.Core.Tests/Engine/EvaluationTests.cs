@@ -52,10 +52,16 @@ namespace Queene.Core.Tests.Engine
             var board = CreateBoard(pieces + " w - - 0 1");
 
             Evaluation.IsEndGame(board.BoardContext).Should().Be(isEndGame);
-            Evaluation.Evaluate(board.BoardContext).Should().Be(expected);
+            Evaluation.MaterialAndSquares(board.BoardContext, isEndGame).Should().Be(expected);
         }
 
-        private int Evaluate(string fen) => Evaluation.Evaluate(CreateBoard(fen).BoardContext);
+        private int Evaluate(string fen)
+        {
+            var context = CreateBoard(fen).BoardContext;
+            var score = Evaluation.MaterialAndSquares(context, Evaluation.IsEndGame(context));
+
+            return score * Evaluation.SideToMoveMultiplier[context.Player.Current];
+        }
 
         private Board CreateBoard(string fen)
         {

@@ -33,7 +33,7 @@ namespace Queene.Core.Tests.Engine
         [Fact(DisplayName = "Should evaluate position with only quiet moves")]
         public void ShouldEvaluateQuietPosition()
         {
-            Run("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", 0).Score.Should().Be(120);
+            Run("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", 0).Score.Should().Be(133); //with the isolated, passed pawn, which the enemy king is closer to
         }
 
         [Fact(DisplayName = "Should find mate by capture")]

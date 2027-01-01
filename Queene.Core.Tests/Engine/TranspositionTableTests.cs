@@ -81,7 +81,8 @@ namespace Queene.Core.Tests.Engine
 
         private (int, Move[]) Search(string fen, int depth, TranspositionTable table)
         {
-            var search = new SearchEngine(CreateBoard(fen), depth, table);
+            //late move reductions make the score depend on what the table already holds
+            var search = new SearchEngine(CreateBoard(fen), depth, table, useReductions: false);
             var score = search.Run(-Infinity, Infinity, depth);
 
             return (score, search.PrincipalVariation.ToArray());

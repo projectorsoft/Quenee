@@ -2,16 +2,21 @@ using Queene.Core.Enums;
 using Queene.Core.Models;
 using Queene.Core.MovesGenerating;
 using Queene.Core.MovesGenerating.Pieces;
+using System;
 using System.Numerics;
 
 namespace Queene.Core.Engine.Search.Evaluation
 {
     /// <summary>
-    /// Material and piece-square tables of the Simplified Evaluation Function
+    /// Material and piece-square tables of the Simplified Evaluation Function, and the rules of PieceEvaluation, PawnStructure and PassedPawnEvaluation
     /// </summary>
     public static class Evaluation
     {
         public static readonly int[] SideToMoveMultiplier = [-1, 1];
+
+        //one for every thread of the parallel search, so no locks are needed
+        [ThreadStatic]
+        private static PawnHashTable _pawnTable;
 
         //tables start at a8 while bit 0 of a bitboard is h1: xor turns a square into a table index,
         //for black it also mirrors the board
@@ -20,10 +25,22 @@ namespace Queene.Core.Engine.Search.Evaluation
         /// <returns>Score in centipawns from the point of view of the side to move</returns>
         public static int Evaluate(BoardContext context)
         {
-            var kingTable = IsEndGame(context) ? PieceSquareTables.KingEndGame : PieceSquareTables.KingMiddleGame;
-            var score = EvaluatePlayer(context, Player.White, kingTable) - EvaluatePlayer(context, Player.Black, kingTable);
+            var isEndGame = IsEndGame(context);
+            var pawns = (_pawnTable ??= new PawnHashTable()).Evaluate(
+                context.Pieces[BoardContext.Index(Player.White, PieceTypeEnum.Pawn)],
+                context.Pieces[BoardContext.Index(Player.Black, PieceTypeEnum.Pawn)]);
+            var score = MaterialAndSquares(context, isEndGame) + PieceEvaluation.Evaluate(context, isEndGame)
+                + (isEndGame ? pawns.EndGame : pawns.MiddleGame) + PassedPawnEvaluation.Evaluate(context, pawns.Passed, isEndGame);
 
             return score * SideToMoveMultiplier[context.Player.Current];
+        }
+
+        /// <returns>Material and piece-square tables only, white minus black</returns>
+        public static int MaterialAndSquares(BoardContext context, bool isEndGame)
+        {
+            var kingTable = isEndGame ? PieceSquareTables.KingEndGame : PieceSquareTables.KingMiddleGame;
+
+            return EvaluatePlayer(context, Player.White, kingTable) - EvaluatePlayer(context, Player.Black, kingTable);
         }
 
         /// <summary>

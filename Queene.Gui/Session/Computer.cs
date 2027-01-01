@@ -17,7 +17,7 @@ namespace Queene.Gui.Session
             game.SetupPosition(fen);
 
 
-            var found = new ParallelSearch(game).RunInParallel(depth, cancellation: cancellation);
+            var found = new ParallelSearch(game).RunInParallel(depth, cancellation: cancellation, useAllThreads: true);
 
             return found?.Move;
         }, cancellation);

@@ -34,6 +34,7 @@ namespace Queene.Gui.Panel
         private readonly Grid _moves = new() { RowSpacing = 4 };
         private readonly Button _undo;
         private readonly Button _redo;
+        private readonly Button _move;
         private readonly Button _stop;
 
         //the end of the list is known only after Myra has laid it out
@@ -58,6 +59,9 @@ namespace Queene.Gui.Panel
             StackPanel.SetProportionType(_redo, ProportionType.Part);
             history.Widgets.Add(_undo);
             history.Widgets.Add(_redo);
+
+            _move = CreateButton("Computer move");
+            _move.Click += (_, _) => opponents.MoveNow();
 
             _stop = CreateButton("Stop thinking");
             _stop.Click += (_, _) => opponents.StopThinking();
@@ -92,6 +96,7 @@ namespace Queene.Gui.Panel
             _content.Widgets.Add(history);
             _content.Widgets.Add(setPosition);
             _content.Widgets.Add(depthRow);
+            _content.Widgets.Add(_move);
             _content.Widgets.Add(_stop);
             _content.Widgets.Add(new HorizontalSeparator());
             _content.Widgets.Add(_title);
@@ -132,6 +137,7 @@ namespace Queene.Gui.Panel
         public void AfterRender()
         {
             _title.Text = _opponents.IsThinking ? "Moves - computer is thinking..." : "Moves";
+            SetEnabled(_move, _opponents.CanMoveNow);
             SetEnabled(_stop, _opponents.IsThinking);
             ScrollToEnd();
         }

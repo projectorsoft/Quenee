@@ -27,6 +27,8 @@ namespace Queene.Gui.Chessboard
         //the second move of an undo or redo, made when the first one has been animated
         //the search was stopped by the person, its move is still wanted
         private bool _isStopped;
+        //the person asked for a move of the own side
+        private bool _isRequested;
         private Replay _replay;
         private int _depth = DefaultDepth;
 
@@ -35,7 +37,11 @@ namespace Queene.Gui.Chessboard
             _board = board;
             _findMove = findMove;
             //a search of another position is of no use
-            Session.Changed += Discard;
+            Session.Changed += () =>
+            {
+                _isRequested = false;
+                Discard();
+            };
         }
 
         private GameSession Session => _board.Session;
@@ -73,6 +79,11 @@ namespace Queene.Gui.Chessboard
 
         public bool CanRedo => Session.CanRedo;
 
+        /// <summary>
+        /// The computer can be asked to move for the side on turn
+        /// </summary>
+        public bool CanMoveNow => !IsComputerTurn && !_isRequested && Session.LegalMoves.Count > 0;
+
         /// <param name="humanIsWhite">Null for two people</param>
         public void NewGame(bool? humanIsWhite)
         {
@@ -105,6 +116,15 @@ namespace Queene.Gui.Chessboard
 
             if (IsComputerTurn && CanRedo)
                 _replay = Replay.Redo;
+        }
+
+        /// <summary>
+        /// The computer finds and makes a move for the side on turn, also when two people play
+        /// </summary>
+        public void MoveNow()
+        {
+            if (CanMoveNow)
+                _isRequested = true;
         }
 
         /// <summary>
@@ -169,7 +189,7 @@ namespace Queene.Gui.Chessboard
                 _board.Undo();
             else if (replay == Replay.Redo && IsComputerTurn)
                 _board.Redo();
-            else if (IsComputerTurn && Session.LegalMoves.Count > 0)
+            else if ((IsComputerTurn || _isRequested) && Session.LegalMoves.Count > 0)
             {
                 _cancellation = new CancellationTokenSource();
                 _search = _findMove(Session.Fen, Depth, _cancellation.Token);

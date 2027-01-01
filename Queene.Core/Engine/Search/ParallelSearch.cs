@@ -36,8 +36,11 @@ namespace Queene.Core.Engine.Search
         /// <param name="depth">Number of half moves to search, at least one</param>
         /// <param name="useTranspositionTable">Share results of searched positions between threads and depths</param>
         /// <param name="cancellation">Stops the search, the best move of the deepest finished depth is returned</param>
+        /// <param name="useAllThreads">Keep the threads which have no root move busy, so the depth is reached sooner.
+        /// Needs the table. The result may differ from run to run.</param>
         /// <returns>Best move, null when there is no legal move or no depth was finished</returns>
-        public ExtendedMove? RunInParallel(int depth, bool useTranspositionTable = true, CancellationToken cancellation = default)
+        public ExtendedMove? RunInParallel(int depth, bool useTranspositionTable = true, CancellationToken cancellation = default,
+            bool useAllThreads = false)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1);
 
@@ -53,6 +56,9 @@ namespace Queene.Core.Engine.Search
                 .Select(_ => _game.CloneBoard())
                 .ToArray();
             var table = useTranspositionTable ? new TranspositionTable() : null;
+
+            //disposed, so stopped, when this method is left
+            using var helpers = useAllThreads && table != null ? new SearchHelpers(_game, table, depth) : null;
 
             var scores = new int[moves.Length];
             MoveOrdering.ScoreMoves(boards[0].BoardContext, moves, scores);

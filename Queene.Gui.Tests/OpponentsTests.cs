@@ -202,6 +202,52 @@ namespace Queene.Gui.Tests
             _board.IsFlipped.Should().Be(expected);
         }
 
+        [Fact(DisplayName = "Should make one move for the side on turn when asked")]
+        public void ShouldMoveWhenAsked()
+        {
+            _opponents.NewGame(null);
+
+            _opponents.MoveNow();
+            _opponents.CanMoveNow.Should().BeFalse();
+            Frames();
+            Answer("e2", "e4");
+
+            _session.MadeCount.Should().Be(1);
+            //not for the other side too
+            _searches.Should().Be(1);
+            _opponents.CanMoveNow.Should().BeTrue();
+        }
+
+        [Fact(DisplayName = "Should answer after the move made for the person")]
+        public void ShouldAnswerRequestedMove()
+        {
+            _opponents.NewGame(true);
+
+            _opponents.MoveNow();
+            Frames();
+            Answer("e2", "e4");
+
+            _searches.Should().Be(2);
+            _opponents.IsComputerTurn.Should().BeTrue();
+            _opponents.CanMoveNow.Should().BeFalse();
+        }
+
+        [Fact(DisplayName = "Should forget the request when the person moves first")]
+        public void ShouldDropRequest()
+        {
+            _opponents.NewGame(null);
+            _opponents.MoveNow();
+            Frames();
+
+            Play("e2", "e4");
+            _cancellation.IsCancellationRequested.Should().BeTrue();
+            _search.SetResult(null);
+            Frames();
+
+            _session.MadeCount.Should().Be(1);
+            _searches.Should().Be(1);
+        }
+
         [Fact(DisplayName = "Should find a move of a real search")]
         public async Task ShouldSearch()
         {

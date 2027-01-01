@@ -7,6 +7,7 @@ using Queene.Core.Converters;
 using Queene.Core.Magics;
 using Queene.Core.MovesGenerating.Hashing;
 using Queene.Gui.Chessboard;
+using Queene.Gui.Panel;
 using Queene.Gui.Session;
 
 namespace Queene.Gui
@@ -16,10 +17,10 @@ namespace Queene.Gui
     /// </summary>
     public sealed class ChessGame : Game
     {
-        private const int Width = 1100;
+        private const int Width = 1160;
         private const int Height = 760;
         //the space for the move list and the buttons
-        private const int PanelWidth = 320;
+        private const int PanelWidth = 380;
 
         private static readonly Color Background = new(40, 44, 52);
 
@@ -32,7 +33,10 @@ namespace Queene.Gui
         private Desktop _desktop;
         private SpriteBatch _spriteBatch;
         private BoardView _boardView;
+        private Shapes _shapes;
+        private SidePanel _panel;
         private ButtonState _previousButton;
+        private bool _isHandShown;
 
         public ChessGame()
         {
@@ -55,7 +59,11 @@ namespace Queene.Gui
             MyraEnvironment.Game = this;
             _desktop = new Desktop();
             _spriteBatch = new SpriteBatch(GraphicsDevice);
-            _boardView = new BoardView(GraphicsDevice);
+            _shapes = new Shapes(GraphicsDevice);
+            _boardView = new BoardView(GraphicsDevice, _shapes);
+            _panel = new SidePanel(_board);
+            _desktop.Root = new Myra.Graphics2D.UI.Panel();
+            ((Myra.Graphics2D.UI.Panel)_desktop.Root).Widgets.Add(_panel.Controls);
         }
 
         protected override void Update(GameTime gameTime)
@@ -76,10 +84,35 @@ namespace Queene.Gui
         protected override void Draw(GameTime gameTime)
         {
             GraphicsDevice.Clear(Background);
-            _boardView.Draw(_spriteBatch, _board, Layout);
+            var layout = Layout;
+            var panel = layout.Panel(PanelWidth);
+
+            _boardView.Draw(_spriteBatch, _board, layout);
+
+            _spriteBatch.Begin(samplerState: SamplerState.LinearClamp);
+            SidePanel.DrawFrame(_spriteBatch, _shapes, panel);
+            _spriteBatch.End();
+
+            _panel.SetBounds(panel);
             _desktop.Render();
+            _panel.AfterRender();
+            ShowCursor();
 
             base.Draw(gameTime);
+        }
+
+        //after Myra, which sets the cursor for its controls
+        private void ShowCursor()
+        {
+            var isOverPiece = IsActive && Layout.SquareAt(Mouse.GetState().Position) is int square
+                && _board.Session.PieceAt(square) != null;
+
+            if (isOverPiece)
+                Mouse.SetCursor(MouseCursor.Hand);
+            else if (_isHandShown)
+                Mouse.SetCursor(MouseCursor.Arrow);
+
+            _isHandShown = isOverPiece;
         }
 
         protected override void Dispose(bool disposing)
@@ -87,6 +120,7 @@ namespace Queene.Gui
             if (disposing)
             {
                 _boardView?.Dispose();
+                _shapes?.Dispose();
                 _spriteBatch?.Dispose();
                 _desktop?.Dispose();
                 _graphics.Dispose();

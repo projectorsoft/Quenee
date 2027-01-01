@@ -117,18 +117,73 @@ namespace Queene.Gui.Tests
         [Fact(DisplayName = "Should put the squares of the board in the window, white at the bottom")]
         public void ShouldLayOutSquares()
         {
-            var layout = BoardLayout.Fit(1100, 760, 320);
+            var layout = BoardLayout.Fit(1160, 760, 380);
 
             layout.SquareSize.Should().Be(80);
-            layout.Frame.Should().Be(new Rectangle(24, 24, 704, 704));
-            layout.Square(Square("a8")).Location.Should().Be(new Point(56, 56));
-            layout.Square(Square("h1")).Location.Should().Be(new Point(56 + 7 * 80, 56 + 7 * 80));
+            layout.Frame.Should().Be(new Rectangle(26, 24, 704, 704));
+            layout.Panel(380).Should().Be(new Rectangle(754, 24, 380, 704));
+            layout.Square(Square("a8")).Location.Should().Be(new Point(58, 56));
+            layout.Square(Square("h1")).Location.Should().Be(new Point(58 + 7 * 80, 56 + 7 * 80));
 
             for (var square = 0; square < 64; square++)
                 layout.SquareAt(layout.Square(square).Center).Should().Be(square);
 
-            layout.SquareAt(new Point(55, 100)).Should().BeNull();
-            layout.SquareAt(new Point(56 + layout.Size, 100)).Should().BeNull();
+            layout.SquareAt(new Point(57, 100)).Should().BeNull();
+            layout.SquareAt(new Point(58 + layout.Size, 100)).Should().BeNull();
+        }
+
+        [Theory(DisplayName = "Should keep the board and the panel in the middle of a wide window")]
+        [InlineData(1160, 26)]
+        [InlineData(1920, 406)]
+        public void ShouldCenter(int width, int margin)
+        {
+            var layout = BoardLayout.Fit(width, 760, 380);
+
+            layout.Frame.Left.Should().Be(margin);
+            (width - layout.Panel(380).Right).Should().Be(margin);
+        }
+
+        [Theory(DisplayName = "Should animate a move backwards on undo and again on redo")]
+        [InlineData("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", "e2", "e4", PieceTypeEnum.Pawn)]
+        [InlineData("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", "e4", "d5", PieceTypeEnum.Pawn)]     //capture
+        [InlineData("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5", "d6", PieceTypeEnum.Pawn)]     //en passant
+        [InlineData("7k/4P3/8/8/8/8/8/4K3 w - - 0 1", "e7", "e8", PieceTypeEnum.Pawn)]        //promotion
+        public void ShouldAnimateUndoAndRedo(string fen, string from, string to, PieceTypeEnum type)
+        {
+            SetPosition(fen);
+            Click(from, to);
+            var captured = _board.Animation.Captured;
+
+            _board.Undo();
+
+            _board.Animation.Slides.Should().Equal(new Slide(new Piece(type, true), Square(to), Square(from)));
+            _board.Animation.Captured.Should().BeNull();
+
+            _board.Redo();
+
+            _board.Animation.Slides.Should().Equal(new Slide(new Piece(type, true), Square(from), Square(to)));
+            _board.Animation.Captured.Should().Be(captured);
+        }
+
+        [Fact(DisplayName = "Should move the rook back when castling is taken back")]
+        public void ShouldAnimateCastlingUndo()
+        {
+            SetPosition("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+            Click("e1", "g1");
+
+            _board.Undo();
+
+            _board.Animation.Slides.Select(s => (s.From, s.To)).Should().Equal(
+                (Square("g1"), Square("e1")), (Square("f1"), Square("h1")));
+        }
+
+        [Fact(DisplayName = "Should not animate when there is nothing to undo or redo")]
+        public void ShouldNotAnimateWithoutMoves()
+        {
+            _board.Undo();
+            _board.Redo();
+
+            _board.Animation.Should().BeNull();
         }
 
         [Fact(DisplayName = "Should remove the background around a piece and keep its inside")]
@@ -148,6 +203,18 @@ namespace Queene.Gui.Tests
             pixels[10 * size + 10].Should().Be(Color.White);
             SpriteSheet.FindPieces(pixels, size, size).Should().ContainSingle()
                 .Which.Should().Equal(new Rectangle(5, 5, 10, 10));
+        }
+
+        [Fact(DisplayName = "Should drop the selection and the animation when the position changes")]
+        public void ShouldResetOnChange()
+        {
+            Click("e2", "e4", "e7");
+
+            _session.Undo();
+
+            _board.Selected.Should().BeNull();
+            _board.Targets.Should().BeEmpty();
+            _board.Animation.Should().BeNull();
         }
 
         private void SetPosition(string fen) => _session.TrySetPosition(fen, out _).Should().BeTrue();

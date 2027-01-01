@@ -21,14 +21,22 @@ namespace Queene.Gui.Chessboard
 
         public Rectangle Frame => new(Left - FrameWidth, Top - FrameWidth, Size + 2 * FrameWidth, Size + 2 * FrameWidth);
 
-        /// <returns>The biggest board which leaves the panel on the right side</returns>
+        /// <returns>The panel on the right side of the board, as high as its frame</returns>
+        public Rectangle Panel(int width) => new(Frame.Right + Margin, Frame.Top, width, Frame.Height);
+
+        /// <returns>The biggest board which leaves the panel on the right side, both in the middle of the width</returns>
         public static BoardLayout Fit(int width, int height, int panelWidth)
         {
             var available = Math.Min(height - 2 * Margin, width - panelWidth - 3 * Margin);
             //eight squares and two sides of the frame, each two fifths of a square
             var squareSize = Math.Max(1, available * 5 / 44);
 
-            return new BoardLayout(Margin + FrameFor(squareSize), Margin + FrameFor(squareSize), squareSize);
+            var frame = FrameFor(squareSize);
+            //of the board with its frame, the space between and the panel
+            var used = 8 * squareSize + 2 * frame + Margin + panelWidth;
+            var left = Math.Max(Margin, (width - used) / 2);
+
+            return new BoardLayout(left + frame, Margin + frame, squareSize);
         }
 
         private static int FrameFor(int squareSize) => squareSize * 2 / 5;

@@ -41,11 +41,21 @@ namespace Queene.Gui.Session
 
         public GameStatus Status { get; private set; }
 
+        /// <summary>
+        /// Raised after every change of the position
+        /// </summary>
+        public event Action Changed;
+
         public string Fen => _game.GetFen();
 
         public bool IsWhiteToMove => _game.Context.Player.Current == Player.White;
 
         public Move? LastMove => _made.Count == 0 ? null : _made[^1].Move;
+
+        /// <summary>
+        /// The move which Redo makes
+        /// </summary>
+        public Move? NextMove => _undone.Count == 0 ? null : _undone.Peek().Move;
 
         public bool CanUndo => _made.Count > 0;
 
@@ -178,6 +188,8 @@ namespace Queene.Gui.Session
                 Status = isCheck ? GameStatus.Checkmate : GameStatus.Stalemate;
             else
                 Status = isCheck ? GameStatus.Check : GameStatus.Playing;
+
+                Changed?.Invoke();
         }
     }
 }

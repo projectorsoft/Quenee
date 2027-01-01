@@ -15,8 +15,6 @@ namespace Queene.Gui.Chessboard
     /// </summary>
     public sealed class BoardView : IDisposable
     {
-        private const int ShapeSize = 128;
-
         private static readonly Color LightSquare = new(0xFF, 0xFF, 0xFF);
         private static readonly Color DarkSquare = new(0xBE, 0xBE, 0xBE);
         private static readonly Color FrameColor = new(0x5A, 0x60, 0x6B);
@@ -29,21 +27,18 @@ namespace Queene.Gui.Chessboard
         private static readonly Color Check = new Color(230, 40, 40) * 0.65f;
 
         private readonly PieceSprites _sprites;
-        private readonly Texture2D _pixel;
+        private readonly Shapes _shapes;
         private readonly Texture2D _dot;
         private readonly Texture2D _ring;
-        private readonly Texture2D _disc;
         //after MyraEnvironment.Game is set
         private readonly FontSystem _font = ((DynamicSpriteFont)Stylesheet.Current.LabelStyle.Font).FontSystem;
 
-        public BoardView(GraphicsDevice device)
+        public BoardView(GraphicsDevice device, Shapes shapes)
         {
+            _shapes = shapes;
             _sprites = PieceSprites.Load(device);
-            _pixel = new Texture2D(device, 1, 1);
-            _pixel.SetData([Color.White]);
-            _dot = CreateCircle(device, 0, 0.32f);
-            _ring = CreateCircle(device, 0.82f, 1);
-            _disc = CreateCircle(device, 0, 1);
+            _dot = shapes.CreateCircle(0, 0.32f);
+            _ring = shapes.CreateCircle(0.82f, 1);
         }
 
         public void Draw(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
@@ -61,10 +56,8 @@ namespace Queene.Gui.Chessboard
         public void Dispose()
         {
             _sprites.Dispose();
-            _pixel.Dispose();
             _dot.Dispose();
             _ring.Dispose();
-            _disc.Dispose();
         }
 
         private void DrawFrame(SpriteBatch spriteBatch, BoardLayout layout)
@@ -72,7 +65,7 @@ namespace Queene.Gui.Chessboard
             var frame = layout.Frame;
             var width = layout.FrameWidth;
 
-            DrawRounded(spriteBatch, frame, width * 3 / 4, FrameColor);
+            spriteBatch.Draw(_shapes.Pixel, frame, FrameColor);
 
             if (width == 0)
                 return;
@@ -99,23 +92,6 @@ namespace Queene.Gui.Chessboard
             spriteBatch.DrawString(font, text, Vector2.Round(position), Label);
         }
 
-        //two crossed rectangles and a quarter of a disc in every corner
-        private void DrawRounded(SpriteBatch spriteBatch, Rectangle area, int radius, Color color)
-        {
-            spriteBatch.Draw(_pixel, new Rectangle(area.X + radius, area.Y, area.Width - 2 * radius, area.Height), color);
-            spriteBatch.Draw(_pixel, new Rectangle(area.X, area.Y + radius, radius, area.Height - 2 * radius), color);
-            spriteBatch.Draw(_pixel, new Rectangle(area.Right - radius, area.Y + radius, radius, area.Height - 2 * radius), color);
-
-            const int half = ShapeSize / 2;
-
-            for (var x = 0; x < 2; x++)
-                for (var y = 0; y < 2; y++)
-                {
-                    var corner = new Rectangle(x == 0 ? area.X : area.Right - radius, y == 0 ? area.Y : area.Bottom - radius, radius, radius);
-                    spriteBatch.Draw(_disc, corner, new Rectangle(x * half, y * half, half, half), color);
-                }
-        }
-
         private void DrawSquares(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
         {
             var session = board.Session;
@@ -124,17 +100,17 @@ namespace Queene.Gui.Chessboard
             {
                 //h1 is a light square
                 var isLight = (square / 8 + square % 8) % 2 == 0;
-                spriteBatch.Draw(_pixel, layout.Square(square), isLight ? LightSquare : DarkSquare);
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(square), isLight ? LightSquare : DarkSquare);
             }
 
             if (session.LastMove is { } move)
             {
-                spriteBatch.Draw(_pixel, layout.Square(move.GetFromSquare()), LastMove);
-                spriteBatch.Draw(_pixel, layout.Square(move.GetToSquare()), LastMove);
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(move.GetFromSquare()), LastMove);
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(move.GetToSquare()), LastMove);
             }
 
             if (board.Selected is int selected)
-                spriteBatch.Draw(_pixel, layout.Square(selected), Selection);
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(selected), Selection);
 
             //after the checking piece has arrived
             if (board.Animation == null && session.Status is GameStatus.Check or GameStatus.Checkmate)
@@ -142,7 +118,7 @@ namespace Queene.Gui.Chessboard
                 var king = Enumerable.Range(0, 64)
                     .First(x => session.PieceAt(x) == (PieceTypeEnum.King, session.IsWhiteToMove));
 
-                spriteBatch.Draw(_pixel, layout.Square(king), Check);
+                spriteBatch.Draw(_shapes.Pixel, layout.Square(king), Check);
             }
         }
 
@@ -181,24 +157,5 @@ namespace Queene.Gui.Chessboard
 
         private static Vector2 Position(BoardLayout layout, int square) => layout.Square(square).Location.ToVector2();
 
-        //a white disc or ring with smooth edges, radii as parts of half of the size
-        private static Texture2D CreateCircle(GraphicsDevice device, float inner, float outer)
-        {
-            const float half = ShapeSize / 2f;
-            var pixels = new Color[ShapeSize * ShapeSize];
-
-            for (var y = 0; y < ShapeSize; y++)
-                for (var x = 0; x < ShapeSize; x++)
-                {
-                    var distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half));
-                    var alpha = Math.Clamp(outer * half - distance, 0, 1) * (inner > 0 ? Math.Clamp(distance - inner * half, 0, 1) : 1);
-                    pixels[y * ShapeSize + x] = Color.White * alpha;
-                }
-
-            var texture = new Texture2D(device, ShapeSize, ShapeSize);
-            texture.SetData(pixels);
-
-            return texture;
-        }
     }
 }

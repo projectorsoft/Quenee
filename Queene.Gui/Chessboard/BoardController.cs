@@ -9,12 +9,19 @@ using System.Linq;
 namespace Queene.Gui.Chessboard
 {
     /// <summary>
-    /// What clicks on the board do: selecting a piece, making its move and animating it.
+    /// What is done on the board: selecting a piece, making its move, taking it back, and animating all of these.
     /// Has no graphics.
     /// </summary>
-    public sealed class BoardController(GameSession session)
+    public sealed class BoardController
     {
-        public GameSession Session { get; } = session;
+        public BoardController(GameSession session)
+        {
+            Session = session;
+            //a selection or an animation does not belong to another position
+            session.Changed += Reset;
+        }
+
+        public GameSession Session { get; }
 
         public int? Selected { get; private set; }
 
@@ -44,6 +51,28 @@ namespace Queene.Gui.Chessboard
                 ClearSelection();
         }
 
+        public void Undo()
+        {
+            if (Session.LastMove is not { } move || !Session.Undo())
+                return;
+
+            //the pieces stand where they were before the move, so its animation can be made and turned around.
+            //A captured piece is back on the board, so it is not a part of it.
+            var slides = CreateAnimation(move).Slides.Select(s => s with { From = s.To, To = s.From }).ToArray();
+            Animation = new MoveAnimation(slides, null);
+        }
+
+        public void Redo()
+        {
+            if (Session.NextMove is not { } move)
+                return;
+
+            var animation = CreateAnimation(move);
+
+            Session.Redo();
+            Animation = animation;
+        }
+
         public void Update(TimeSpan elapsed)
         {
             Animation?.Update(elapsed);
@@ -52,10 +81,7 @@ namespace Queene.Gui.Chessboard
                 Animation = null;
         }
 
-        /// <summary>
-        /// Needed after the position is changed other than by a click
-        /// </summary>
-        public void Reset()
+        private void Reset()
         {
             Animation = null;
             ClearSelection();

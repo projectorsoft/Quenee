@@ -119,15 +119,16 @@ namespace Queene.Gui.Tests
         {
             var layout = BoardLayout.Fit(1100, 760, 320);
 
-            layout.SquareSize.Should().Be(88);
-            layout.Square(Square("a8")).Location.Should().Be(new Point(24, 24));
-            layout.Square(Square("h1")).Location.Should().Be(new Point(24 + 7 * 88, 24 + 7 * 88));
+            layout.SquareSize.Should().Be(80);
+            layout.Frame.Should().Be(new Rectangle(24, 24, 704, 704));
+            layout.Square(Square("a8")).Location.Should().Be(new Point(56, 56));
+            layout.Square(Square("h1")).Location.Should().Be(new Point(56 + 7 * 80, 56 + 7 * 80));
 
             for (var square = 0; square < 64; square++)
                 layout.SquareAt(layout.Square(square).Center).Should().Be(square);
 
-            layout.SquareAt(new Point(23, 100)).Should().BeNull();
-            layout.SquareAt(new Point(24 + layout.Size, 100)).Should().BeNull();
+            layout.SquareAt(new Point(55, 100)).Should().BeNull();
+            layout.SquareAt(new Point(56 + layout.Size, 100)).Should().BeNull();
         }
 
         [Fact(DisplayName = "Should remove the background around a piece and keep its inside")]

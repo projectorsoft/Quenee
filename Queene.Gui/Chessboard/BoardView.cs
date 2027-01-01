@@ -1,14 +1,17 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using FontStashSharp;
+using Myra.Graphics2D.UI.Styles;
 using Queene.Core.Enums;
 using Queene.Gui.Session;
 using System;
+using System.Globalization;
 using System.Linq;
 
 namespace Queene.Gui.Chessboard
 {
     /// <summary>
-    /// Draws the board, the highlighted squares and the pieces
+    /// Draws the board with its frame, the highlighted squares and the pieces
     /// </summary>
     public sealed class BoardView : IDisposable
     {
@@ -16,6 +19,8 @@ namespace Queene.Gui.Chessboard
 
         private static readonly Color LightSquare = new(0xFF, 0xFF, 0xFF);
         private static readonly Color DarkSquare = new(0xBE, 0xBE, 0xBE);
+        private static readonly Color FrameColor = new(0x5A, 0x60, 0x6B);
+        private static readonly Color Label = Color.White;
 
         //multiplied by the opacity, as the sprite batch expects premultiplied colors
         private static readonly Color LastMove = new Color(255, 214, 0) * 0.4f;
@@ -27,6 +32,9 @@ namespace Queene.Gui.Chessboard
         private readonly Texture2D _pixel;
         private readonly Texture2D _dot;
         private readonly Texture2D _ring;
+        private readonly Texture2D _disc;
+        //after MyraEnvironment.Game is set
+        private readonly FontSystem _font = ((DynamicSpriteFont)Stylesheet.Current.LabelStyle.Font).FontSystem;
 
         public BoardView(GraphicsDevice device)
         {
@@ -35,12 +43,14 @@ namespace Queene.Gui.Chessboard
             _pixel.SetData([Color.White]);
             _dot = CreateCircle(device, 0, 0.32f);
             _ring = CreateCircle(device, 0.82f, 1);
+            _disc = CreateCircle(device, 0, 1);
         }
 
         public void Draw(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)
         {
             spriteBatch.Begin(samplerState: SamplerState.LinearClamp);
 
+            DrawFrame(spriteBatch, layout);
             DrawSquares(spriteBatch, board, layout);
             DrawPieces(spriteBatch, board, layout);
             DrawTargets(spriteBatch, board, layout);
@@ -54,6 +64,56 @@ namespace Queene.Gui.Chessboard
             _pixel.Dispose();
             _dot.Dispose();
             _ring.Dispose();
+            _disc.Dispose();
+        }
+
+        private void DrawFrame(SpriteBatch spriteBatch, BoardLayout layout)
+        {
+            var frame = layout.Frame;
+            var width = layout.FrameWidth;
+
+            DrawRounded(spriteBatch, frame, width * 3 / 4, FrameColor);
+
+            if (width == 0)
+                return;
+
+            var font = _font.GetFont(width * 0.7f);
+
+            //white is at the bottom, so the a file is on the left and the eighth rank on the top
+            for (var i = 0; i < 8; i++)
+            {
+                var middle = i * layout.SquareSize + layout.SquareSize / 2;
+
+                DrawCentered(spriteBatch, font, (8 - i).ToString(CultureInfo.InvariantCulture),
+                    new Vector2(frame.Left + width / 2f, layout.Top + middle));
+                DrawCentered(spriteBatch, font, ((char)('A' + i)).ToString(),
+                    new Vector2(layout.Left + middle, layout.Top + layout.Size + width / 2f));
+            }
+        }
+
+        private static void DrawCentered(SpriteBatch spriteBatch, SpriteFontBase font, string text, Vector2 center)
+        {
+            var position = center - font.MeasureString(text) / 2;
+
+            //whole pixels keep the text sharp
+            spriteBatch.DrawString(font, text, Vector2.Round(position), Label);
+        }
+
+        //two crossed rectangles and a quarter of a disc in every corner
+        private void DrawRounded(SpriteBatch spriteBatch, Rectangle area, int radius, Color color)
+        {
+            spriteBatch.Draw(_pixel, new Rectangle(area.X + radius, area.Y, area.Width - 2 * radius, area.Height), color);
+            spriteBatch.Draw(_pixel, new Rectangle(area.X, area.Y + radius, radius, area.Height - 2 * radius), color);
+            spriteBatch.Draw(_pixel, new Rectangle(area.Right - radius, area.Y + radius, radius, area.Height - 2 * radius), color);
+
+            const int half = ShapeSize / 2;
+
+            for (var x = 0; x < 2; x++)
+                for (var y = 0; y < 2; y++)
+                {
+                    var corner = new Rectangle(x == 0 ? area.X : area.Right - radius, y == 0 ? area.Y : area.Bottom - radius, radius, radius);
+                    spriteBatch.Draw(_disc, corner, new Rectangle(x * half, y * half, half, half), color);
+                }
         }
 
         private void DrawSquares(SpriteBatch spriteBatch, BoardController board, BoardLayout layout)

@@ -192,7 +192,7 @@ namespace Queene.Gui.Chessboard
             else if ((IsComputerTurn || _isRequested) && Session.LegalMoves.Count > 0)
             {
                 _cancellation = new CancellationTokenSource();
-                _search = _findMove(Session.Fen, Depth, _cancellation.Token);
+                _search = _findMove(Session.StartFen, Session.MadeMoves, Depth, _cancellation.Token);
             }
         }
     }

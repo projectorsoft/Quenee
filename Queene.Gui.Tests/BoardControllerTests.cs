@@ -141,6 +141,9 @@ namespace Queene.Gui.Tests
         [InlineData(GameStatus.Checkmate, true, "Checkmate. Black wins.")]
         [InlineData(GameStatus.Checkmate, false, "Checkmate. White wins.")]
         [InlineData(GameStatus.Stalemate, true, "Stalemate. The game is a draw.")]
+        [InlineData(GameStatus.Repetition, true, "Draw by repetition. The same position has occurred three times.")]
+        [InlineData(GameStatus.FiftyMoves, true, "Draw by the fifty-move rule.")]
+        [InlineData(GameStatus.InsufficientMaterial, false, "Draw. Neither side has enough pieces to mate.")]
         [InlineData(GameStatus.Check, true, null)]
         [InlineData(GameStatus.Playing, false, null)]
         public void ShouldDescribeGameOver(GameStatus status, bool isWhiteToMove, string expected) =>

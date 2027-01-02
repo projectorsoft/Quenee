@@ -14,7 +14,7 @@ namespace Queene.Core.Engine.Search
         public const int MaxDepth = 32;
 
         //scores further from zero than this are mates
-        private const int MateThreshold = Infinity - 1000;
+        internal const int MateThreshold = Infinity - 1000;
 
         //depth reduction of the search after a null move, and the smallest depth it is worth at
         private const int NullMoveReduction = 2;
@@ -91,6 +91,14 @@ namespace Queene.Core.Engine.Search
             //the same position may be searched again, with another window
             if (ply == 0)
                 _followPv = true;
+            //a position which comes back once can come back again, so it is scored as a draw
+            if (_board.CountRepetitions() > 0)
+            {
+                _pv.Clear(ply);
+
+                return Math.Clamp(0, alpha, beta);
+            }
+
 
             if (depth == 0)
                 return _quiescenceSearch.Run(alpha, beta, ply);
@@ -133,6 +141,10 @@ namespace Queene.Core.Engine.Search
 
                 return result;
             }
+
+            //only now, as a mate on the last move wins
+            if (_board.IsFiftyMoveRule())
+                return Math.Clamp(0, alpha, beta);
 
             var pvMove = _followPv && ply < _previousPv.Length ? _previousPv[ply] : default;
             //read before other searches from this position overwrite it

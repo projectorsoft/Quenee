@@ -49,7 +49,7 @@ namespace Queene.Core.Tests.Engine
         public void ShouldSearchEvasions()
         {
             //the knight forks king and queen, the material before the evasion favours white
-            var (score, _) = Run("4k3/8/8/8/8/8/2n5/Q3K3 w - - 0 1", 0);
+            var (score, _) = Run("4k3/7p/8/8/8/8/2n5/Q3K3 w - - 0 1", 0);
 
             score.Should().BeNegative();
         }

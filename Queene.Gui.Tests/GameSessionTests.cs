@@ -48,7 +48,7 @@ namespace Queene.Gui.Tests
         [Fact(DisplayName = "Should number moves from the set position, also when black starts")]
         public void ShouldListMovesFromPosition()
         {
-            _session.TrySetPosition("4k3/8/8/8/8/8/8/4K3 b - - 0 12", out _).Should().BeTrue();
+            _session.TrySetPosition("4k3/8/8/8/8/8/7P/4K3 b - - 0 12", out _).Should().BeTrue();
 
             Play("e8d8", "e1d2");
 
@@ -134,6 +134,37 @@ namespace Queene.Gui.Tests
             _session.PieceAt(Square("e1")).Should().Be((PieceTypeEnum.King, true));
             _session.PieceAt(Square("d8")).Should().Be((PieceTypeEnum.Queen, false));
             _session.PieceAt(Square("e4")).Should().BeNull();
+        }
+
+        [Fact(DisplayName = "Should draw when the position is on the board for the third time")]
+        public void ShouldDrawByRepetition()
+        {
+            string[] shuffle = ["g1f3", "g8f6", "f3g1", "f6g8"];
+
+            Play(shuffle);
+            _session.Status.Should().Be(GameStatus.Playing);
+
+            Play(shuffle);
+
+            _session.Status.Should().Be(GameStatus.Repetition);
+            _session.LegalMoves.Should().BeEmpty();
+
+            _session.Undo();
+            _session.Status.Should().Be(GameStatus.Playing);
+            _session.Redo();
+            _session.Status.Should().Be(GameStatus.Repetition);
+        }
+
+        [Theory(DisplayName = "Should end a drawn game")]
+        [InlineData("4k3/8/8/8/8/8/8/3NK3 w - - 0 1", GameStatus.InsufficientMaterial)]
+        [InlineData("4k3/8/8/8/8/8/8/R3K3 w - - 100 80", GameStatus.FiftyMoves)]
+        [InlineData("R5k1/5ppp/8/8/8/8/8/4K3 b - - 100 80", GameStatus.Checkmate)]
+        public void ShouldEndDrawnGame(string fen, GameStatus expected)
+        {
+            _session.TrySetPosition(fen, out _).Should().BeTrue();
+
+            _session.Status.Should().Be(expected);
+            _session.LegalMoves.Should().BeEmpty();
         }
 
         private void Play(params string[] moves)

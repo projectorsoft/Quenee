@@ -74,6 +74,12 @@ namespace Queene.Core
             return true;
         }
 
+        public int CountRepetitions() => _board.CountRepetitions();
+
+        public bool IsFiftyMoveRule() => _board.IsFiftyMoveRule();
+
+        public bool IsInsufficientMaterial() => _board.IsInsufficientMaterial();
+
         public string GetFen()
         {
             return _board.GetFen();
@@ -83,6 +89,8 @@ namespace Queene.Core
         {
             var board = new Board(_bitBoardContextConverter, _zorbistHash);
             board.NewGame(_board.GetFen());
+            //a search of the copy has to know which positions would repeat
+            board.CopyHistory(_board);
 
             return board;
         }

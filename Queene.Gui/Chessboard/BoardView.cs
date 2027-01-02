@@ -140,7 +140,7 @@ namespace Queene.Gui.Chessboard
                 spriteBatch.Draw(_shapes.Pixel, layout.Square(selected), Selection);
 
             //after the checking piece has arrived
-            if (board.Animation == null && session.Status is GameStatus.Check or GameStatus.Checkmate)
+            if (board.Animation == null && session.IsCheck)
             {
                 var king = Enumerable.Range(0, 64)
                     .First(x => session.PieceAt(x) == (PieceTypeEnum.King, session.IsWhiteToMove));

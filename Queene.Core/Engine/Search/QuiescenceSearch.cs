@@ -36,6 +36,10 @@ namespace Queene.Core.Engine.Search
             _stats.NodesSearched++;
             _pv.Clear(ply);
 
+            //a capture may leave too little to mate with, whatever the material is worth
+            if (_board.IsInsufficientMaterial())
+                return 0;
+
             Span<Move> moves = stackalloc Move[BoardConsts.MAX_MOVES_NUMBER];
             int count = _board.GenerateMoves(moves, MoveGenerationTypeEnum.OnlyCaptures);
 

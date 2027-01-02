@@ -30,7 +30,7 @@ namespace Queene.Gui.Tests
         {
             _session = new GameSession(CreateGame());
             _board = new BoardController(_session);
-            _opponents = new Opponents(_board, (_, depth, cancellation) =>
+            _opponents = new Opponents(_board, (_, _, depth, cancellation) =>
             {
                 _searches++;
                 _depth = depth;
@@ -253,7 +253,7 @@ namespace Queene.Gui.Tests
         {
             var find = Computer.Search(CreateGame());
 
-            var move = await find("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", 4, CancellationToken.None);
+            var move = await find("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", [], 4, CancellationToken.None);
 
             move.ToString().Should().BeEquivalentTo("a1-a8");
         }

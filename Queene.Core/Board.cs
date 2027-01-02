@@ -10,7 +10,7 @@ using System.Numerics;
 
 namespace Queene.Core
 {
-    public class Board
+    public partial class Board
     {
         private readonly MovesList _movesList = new();
         private readonly BitBoard _bitBoard;
@@ -43,6 +43,8 @@ namespace Queene.Core
             var boardState = FenHelper.CreateBoardState(fen);
 
             _bitBoard.SetupBoard(boardState);
+            _history.Clear();
+            _barriers.Clear();
             _movesList.Clear();
         }
 
@@ -120,6 +122,7 @@ namespace Queene.Core
         public ExtendedMove MakeMove(Move move)
         {
             var extMove = new ExtendedMove(move, _bitBoard.Context);
+            _history.Add(RepetitionKey());
 
             var oldPlayer = _bitBoard.Context.Player.Current;
             var oldEnPassant = _bitBoard.Context.EnPassantSquare;
@@ -159,6 +162,7 @@ namespace Queene.Core
 
             //restores the hash and castling rights saved in the move
             _bitBoard.UnmakeMove(ref extMove);
+            _history.RemoveAt(_history.Count - 1);
         }
 
         /// <summary>
@@ -170,6 +174,7 @@ namespace Queene.Core
         {
             var context = _bitBoard.Context;
             var state = (context.Hash, context.EnPassantSquare);
+            _barriers.Push(_history.Count);
             var player = context.Player.Current;
 
             //en passant is possible only right after the double pawn move
@@ -193,6 +198,7 @@ namespace Queene.Core
             context.Player.Change();
             context.EnPassantSquare = state.EnPassantSquare;
             context.Hash = state.Hash;
+            _barriers.Pop();
         }
 
         public string GetFen()

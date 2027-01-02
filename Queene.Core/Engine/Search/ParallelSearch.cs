@@ -22,7 +22,7 @@ namespace Queene.Core.Engine.Search
         public delegate void PrintResults(string move, long score, string pv, bool isUpperBound);
 
         /// <summary>
-        /// Raised for every root move of the last depth, from the thread which finished it
+        /// Raised for every root move of the last searched depth
         /// </summary>
         public event PrintResults OnPrintResults;
 
@@ -33,7 +33,7 @@ namespace Queene.Core.Engine.Search
 
         private readonly record struct RootResult(ExtendedMove Move, int Score, bool IsExact, Move[] Line);
 
-        /// <param name="depth">Number of half moves to search, at least one</param>
+        /// <param name="depth">Number of half moves to search, at least one. Fewer are searched when a mate is found.</param>
         /// <param name="useTranspositionTable">Share results of searched positions between threads and depths</param>
         /// <param name="cancellation">Stops the search, the best move of the deepest finished depth is returned</param>
         /// <param name="useAllThreads">Keep the threads which have no root move busy, so the depth is reached sooner.
@@ -97,6 +97,15 @@ namespace Queene.Core.Engine.Search
                 if (current == depth)
                     return finished;
 
+                if (IsMateDecided(best, current))
+                {
+                    //the deeper search which would have reported them is not going to run
+                    for (int i = 0; i < moves.Length; i++)
+                        Report(moves[i], results[i]);
+
+                    return finished;
+                }
+
                 moves = ordered.Select(i => moves[i]).ToArray();
                 lines = ordered.Select(i => results[i].Line).ToArray();
             }
@@ -135,7 +144,7 @@ namespace Queene.Core.Engine.Search
                     Interlocked.CompareExchange(ref alpha, score, seen);
 
                 if (isLast)
-                    OnPrintResults?.Invoke(moves[index].ToString(), score, isExact ? Format(line) : "", !isExact);
+                    Report(moves[index], results[index]);
             }
 
             cancellation.ThrowIfCancellationRequested();
@@ -155,6 +164,13 @@ namespace Queene.Core.Engine.Search
 
             return results;
         }
+
+        //a mate which the searched depth fully covers, for either side: searching deeper can not change the result
+        private static bool IsMateDecided(int score, int depth) =>
+            Math.Abs(score) >= SearchEngine.MateThreshold && SearchEngine.Infinity - Math.Abs(score) < depth;
+
+        private void Report(Move move, RootResult result) => OnPrintResults?.Invoke(
+            move.ToString(), result.Score, result.IsExact ? Format(result.Line) : "", !result.IsExact);
 
         private static string Format(Move[] line) => string.Join(", ", line.Select(m =>
             BoardConsts.SQUARES_NAMES[m.GetFromSquare()] + BoardConsts.SQUARES_NAMES[m.GetToSquare()]));

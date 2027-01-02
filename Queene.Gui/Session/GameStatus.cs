@@ -5,6 +5,9 @@ namespace Queene.Gui.Session
         Playing,
         Check,
         Checkmate,
-        Stalemate
+        Stalemate,
+        Repetition,
+        FiftyMoves,
+        InsufficientMaterial
     }
 }

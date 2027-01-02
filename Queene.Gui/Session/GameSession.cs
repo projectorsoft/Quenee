@@ -25,6 +25,7 @@ namespace Queene.Gui.Session
         //of the first position, the move list counts from there
         private int _firstMoveNumber;
         private bool _blackStarts;
+        private string _startFen;
 
         public GameSession(IQueeneGame game)
         {
@@ -63,6 +64,15 @@ namespace Queene.Gui.Session
         public int MadeCount => _made.Count;
 
         public bool StartedWithWhite => !_blackStarts;
+
+        /// <summary>
+        /// The first position, which the made moves lead from
+        /// </summary>
+        public string StartFen => _startFen;
+
+        public IReadOnlyList<Move> MadeMoves => _made.Select(x => x.Move).ToArray();
+
+        public bool IsCheck { get; private set; }
 
         public bool CanUndo => _made.Count > 0;
 
@@ -182,6 +192,7 @@ namespace Queene.Gui.Session
             _undone.Clear();
             _firstMoveNumber = _game.Context.FullMoveNumber;
             _blackStarts = !IsWhiteToMove;
+            _startFen = Fen;
             Refresh();
         }
 
@@ -189,14 +200,32 @@ namespace Queene.Gui.Session
         {
             LegalMoves = _game.GenerateMoves();
 
-            var isCheck = _game.Context.IsCheck;
+            IsCheck = _game.Context.IsCheck;
 
             if (LegalMoves.Count == 0)
-                Status = isCheck ? GameStatus.Checkmate : GameStatus.Stalemate;
+                Status = IsCheck ? GameStatus.Checkmate : GameStatus.Stalemate;
             else
-                Status = isCheck ? GameStatus.Check : GameStatus.Playing;
+                Status = IsCheck ? GameStatus.Check : GameStatus.Playing;
+            //a mate or a stalemate stays what it is
+            if (Status is GameStatus.Check or GameStatus.Playing && FindDraw() is { } draw)
+            {
+                Status = draw;
+                LegalMoves = [];
+            }
 
                 Changed?.Invoke();
+        }
+
+        private GameStatus? FindDraw()
+        {
+            if (_game.IsInsufficientMaterial())
+                return GameStatus.InsufficientMaterial;
+
+            if (_game.IsFiftyMoveRule())
+                return GameStatus.FiftyMoves;
+
+            //the third time the position is on the board
+            return _game.CountRepetitions() >= 2 ? GameStatus.Repetition : null;
         }
     }
 }
